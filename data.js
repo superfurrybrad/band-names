@@ -1,0 +1,114 @@
+/*
+  All the words and jokes. Add your own!
+
+  names / albums are patterns. {thing} picks a random entry from that genre's
+  "thing" list. In an album, {=thing} reuses the word already in the band name
+  (that pattern is skipped if the name didn't use one).
+*/
+const GENRES = {
+  doom: {
+    label: "Doom metal",
+    names: ["{place} of {misery}", "{adj} {place}", "{misery} {beast}", "{adj} {beast}"],
+    albums: ["Eternal {misery}", "Hymns to {misery}", "{number} Winters of {misery}", "The {adj} Teatime", "Still No {comfort}", "Beyond the {adj} {place}", "{=misery} II: More {=misery}", "Funeral for a {comfort}"],
+    place: ["Cathedral", "Crypt", "Conservatory", "Tomb", "Car Park", "Abyss", "Utility Room", "Monolith", "Bungalow", "Garden Centre", "Throne", "Airing Cupboard"],
+    misery: ["Damp", "Sorrow", "Mildew", "Condensation", "Dread", "Admin", "Drizzle", "Gout", "Regret", "Lukewarm Soup", "Decay", "Mild Peril", "Rust"],
+    adj: ["Frostbitten", "Moist", "Ancient", "Disappointed", "Unholy", "Slightly Haunted", "Blackened", "Overcast", "Wretched", "Beige", "Forsaken", "Poorly Lit"],
+    beast: ["Wizard", "Goat", "Serpent", "Badger", "Raven", "Landlord", "Leviathan", "Goose", "Warlock", "Caretaker", "Moth", "Tortoise"],
+    comfort: ["Biscuit", "Radiator", "Cardigan", "Kettle", "Hot Water Bottle", "Slipper"],
+    number: ["Nine", "Forty", "A Thousand", "Six and a Half"]
+  },
+  folk: {
+    label: "Indie folk",
+    names: ["The {adj} {veg}", "{person} & the {veg}", "{person}'s {object}", "{adj} {object}", "The {veg} of {village}"],
+    albums: ["Letters to a {object}", "Songs for a {adj} {object}", "I Whittled This for {person}", "{village} in the Rain", "Leaving {village} (By Bus)", "My {object} Has Your Eyes", "Oh, {person}, the {veg}", "The {=object} Sessions"],
+    adj: ["Reluctant", "Gentle", "Wistful", "Barefoot", "Woollen", "Hand-Reared", "Sleepy", "Apologetic", "Unvarnished", "Foraged", "Tearful", "Free-Range"],
+    veg: ["Turnips", "Parsnips", "Hedgehogs", "Beekeepers", "Mushrooms", "Otters", "Lentils", "Shepherds", "Radishes", "Wrens", "Marrows", "Carpenters"],
+    person: ["Agnes", "Old Tom", "Barnaby", "Uncle Keith", "Clementine", "Wilfred", "Marjorie", "Little Gary", "Rowan", "Aunt Pam"],
+    object: ["Shed", "Wheelbarrow", "Teapot", "Jumper", "Canoe", "Compost Heap", "Banjo", "Beard", "Lantern", "Porridge", "Trowel", "Harmonium"],
+    village: ["Lower Wobbling", "Nettlebottom", "Much Fussing", "Little Snoring-on-Sea", "Crumpet Magna", "Upper Sock", "Mossington"]
+  },
+  synth: {
+    label: "Synthwave",
+    names: ["{neon} {job}", "{job} {year}", "{neon} {thing}", "{thing} {year}", "{city} {job}"],
+    albums: ["{neon} {part}", "{city} After Dark", "Drive to the {errand}", "{neon} {errand}", "Midnight at the {errand}", "{year}: The Year of the {thing}", "Return of the {=job}", "Insert {part} to Continue"],
+    neon: ["Laser", "Neon", "Turbo", "Chrome", "Cyber", "Midnight", "Hyper", "Vector", "Infra-Red", "Electric", "Mega", "Holographic"],
+    job: ["Dentist", "Plumber", "Accountant", "Detective", "Librarian", "Estate Agent", "Optician", "Cop", "Lollipop Man", "Vet", "Geography Teacher", "Notary"],
+    thing: ["Falcon", "Toaster", "Panther", "Fax Machine", "Moustache", "Speedboat", "Pager", "Caravan", "Dolphin", "Calculator", "Hatchback", "Mullet"],
+    part: ["Molar", "Moustache", "Floppy Disk", "Shoulder Pad", "Spreadsheet", "Sunglasses", "Coin", "Invoice"],
+    city: ["Miami", "Swindon", "Tokyo", "Slough", "Los Angeles", "Croydon", "Night City", "Hull"],
+    errand: ["Carpet Shop", "Tip", "Car Wash", "Post Office", "Arcade", "Multi-Storey", "Leisure Centre"],
+    year: ["1984", "1987", "2084", "3000", "1985", "1986½"]
+  },
+  punk: {
+    label: "Punk",
+    names: ["{adj} {noun}", "The {plural}", "{verb} the {plural}", "{noun} {event}"],
+    albums: ["Wrong {noun}", "{verb} Your {noun}", "No {plural}, No Masters", "Never Mind the {plural}", "{adj} and Proud of It", "Who Ate My {noun}?", "Banned From the {place}", "14 Songs, 9 Minutes", "Oi! {plural}!", "Sick of the {place}"],
+    adj: ["Rancid", "Angry", "Soggy", "Expired", "Illegal", "Stapled", "Feral", "Unpaid", "Greasy", "Grounded", "Itchy", "Overdue"],
+    noun: ["Bin", "Sock", "Pigeon", "Sausage", "Trolley", "Elbow", "Verruca", "Kebab", "Bus Pass", "Gravy", "Sandwich", "Hamster"],
+    plural: ["Nostrils", "Parking Fines", "Wet Socks", "Delinquents", "Traffic Cones", "Scabs", "Bad Eggs", "Sofa Thieves", "Pensioners", "Bin Lids", "Crisps", "Rejects"],
+    verb: ["Smash", "Boil", "Ban", "Kick", "Microwave", "Abolish", "Lick", "Refund", "Unfollow"],
+    event: ["Day", "Riot", "Attack", "Panic", "Strike", "Police", "Emergency", "Amnesty"],
+    place: ["Library", "Garden Centre", "Swimming Baths", "Soft Play", "Co-op", "Bowls Club"]
+  },
+  psych: {
+    label: "Psychedelic rock",
+    names: ["The {colour} {snack} {group}", "{number} {adj} {animals}", "{adj} {snack}", "The {adj} {animals}", "Captain {snack}'s {group}"],
+    albums: ["Inside the {snack}", "{colour} Is a {shape}", "My {organ} Is a {shape}", "The {adj} World of {gent}", "Have You Seen My {organ}?", "{gent} and the {colour} {shape}", "Tuesday Is a {snack}", "Side Two Is Just {animals}"],
+    colour: ["Tangerine", "Purple", "Marmalade", "Turquoise", "Paisley", "Crimson", "Mustard", "Invisible"],
+    snack: ["Crumpet", "Trifle", "Custard", "Pickle", "Marzipan", "Pancake", "Jelly", "Scotch Egg", "Flapjack", "Blancmange"],
+    group: ["Experience", "Conspiracy", "Explosion", "Orchestra", "Committee", "Expedition", "Emporium"],
+    number: ["Seven", "Eleven", "Forty-Two", "Several", "Infinite", "Two or Three"],
+    adj: ["Cosmic", "Melting", "Wobbly", "Velvet", "Sideways", "Electric", "Levitating", "Bewildered", "Kaleidoscopic", "Transcendental"],
+    animals: ["Walruses", "Snails", "Lobsters", "Owls", "Giraffes", "Llamas", "Newts", "Haddocks", "Peacocks", "Moles"],
+    shape: ["Triangle", "Staircase", "Doughnut", "Doorknob", "Spiral", "Trapezium", "Teacup"],
+    organ: ["Knee", "Mind", "Hat", "Elbow", "Left Foot", "Moustache"],
+    gent: ["Mr Pumblechook", "Lady Marmalade-Smythe", "Professor Wibble", "Colonel Fig", "Auntie Nebula"]
+  },
+  jazz: {
+    label: "Jazz fusion",
+    names: ["{person} {size}", "{adj} {noun}", "The {adj} {size}", "{noun} in {time}", "{person}'s {adj} {noun}"],
+    albums: ["{noun} in {time}", "Live at the {place}", "{adj} {noun} (Parts 1–{big})", "Sorry About the {solo}", "The {solo} Continues", "Conversations With a {noun}", "Where Is Beat One?", "{big} Minutes of {solo}", "{=person} Finds the Tune"],
+    person: ["Clive Bongo", "Herbie Handbag", "Chet Biscuit", "Miles Offbeat", "Lonnie Trousers", "Big Nigel", "Wendell Sprong", "Dizzy Geoff", "Pat Matinee", "Thelonious Mop"],
+    size: ["Quartet", "Septet", "Trio (Plus Dave)", "Octopus", "Ensemble", "Arkestra", "One-and-a-Halftet", "Collective"],
+    adj: ["Syncopated", "Modal", "Elastic", "Diminished", "Slippery", "Angular", "Suspended", "Polyrhythmic", "Unresolved", "Lopsided"],
+    noun: ["Weather Vane", "Trousers", "Omelette", "Escalator", "Turtleneck", "Aubergine", "Filing Cabinet", "Giraffe", "Tangent", "Fondue"],
+    time: ["7/8", "13/16", "5/4", "11/8", "π/4"],
+    place: ["Dentist's", "Village Vanguard Car Park", "Carpet Warehouse", "Wrong Venue", "Salad Bar"],
+    solo: ["Bass Solo", "Drum Solo", "Flute", "Key Change", "Fretless", "Triangle Solo"],
+    big: ["9", "17", "46", "112"]
+  },
+  boyband: {
+    label: "Boy band",
+    names: ["{number} {dream}", "{dream} {number}", "{dream} {place}", "{odd} {guys}", "{number} {odd} {guys}", "Boyz II {role}"],
+    albums: ["Girl, You're My {thing}", "{thing} of Love", "Matching {clothes}", "Baby, {plea}", "{plea} (Ooh Yeah)", "Tears on My {clothes}", "Five Stools, One Key Change", "Hold My {thing}", "Straight Outta {place}"],
+    number: ["4", "5", "Six", "N", "98%", "2 Many", "One and a Half", "Just 3"],
+    dream: ["Heartthrob", "Dreamboat", "Crush", "Swoon", "Blush", "Cuddle", "Smoulder", "Forever", "Wink", "Cologne", "Pinky Promise"],
+    odd: ["Sensible", "Backstreet", "Moisturised", "Punctual", "Hair Gel", "Polite", "Double Denim", "Shirtless", "Supervised"],
+    guys: ["Boyz", "Ladz", "Guyz", "Sonz", "Nephewz", "Dudez", "Bruvz"],
+    role: ["Dentists", "Managers", "Uncles", "Men (Eventually)", "Dads"],
+    place: ["Avenue", "Boulevard", "Cul-de-Sac", "Retail Park", "Roundabout", "Zone", "Bypass"],
+    thing: ["Radiator", "Wi-Fi", "Packed Lunch", "Bus Stop", "Satnav", "Casserole", "Umbrella", "Loyalty Card"],
+    clothes: ["Cargo Pants", "White Suits", "Waistcoats", "Fleeces", "Puffa Jackets", "Vests"],
+    plea: ["Don't Go to Leeds", "Come Back (I Have Snacks)", "Text Me Back", "I Learned to Dance", "Please Meet My Mum"]
+  },
+  euro: {
+    label: "Eurodance",
+    names: ["{prefix} {noun}", "{prefix} {noun} feat. {mc}", "DJ {food}", "DJ {food} feat. {mc}", "{noun} {number}", "{prefix} {number}"],
+    albums: ["{verb} the {body}", "{verb} It! ({verb} It!)", "La La {food}", "Rhythm of the {food}", "Boom Boom {noun}", "{verb} to the {noun}", "Saturday Night {food}", "Move Your {body}", "No Limit on {food}"],
+    prefix: ["Mega", "Techno", "Maxi", "Turbo", "Euro", "Ultra", "Hyper", "Disko", "Super", "Aqua"],
+    noun: ["Schnitzel", "Dolphin", "Beat", "Trampoline", "Fantasy", "Velcro", "Bizarre", "Motion", "Ferret", "Galaxy", "Tracksuit", "Whistle"],
+    mc: ["MC Helmut", "Sandra", "Captain Rave", "MC Fondue", "Lady Volt", "Big Jürgen", "Mr Bassline", "Ingrid X"],
+    food: ["Croissant", "Paprika", "Gherkin", "Banana", "Fondue", "Waffle", "Meatball", "Pesto", "Strudel", "Halloumi"],
+    verb: ["Pump", "Feel", "Jump", "Bounce", "Shake", "Touch", "Laminate"],
+    body: ["Knees", "Bass", "Body", "Shoulders", "Spatula", "Ankles"],
+    number: ["2000", "Unlimited", "4 U", "666½", "In Motion", "XXL", "9000"]
+  }
+};
+
+/* Poster details, shared by every genre. */
+const GIG = {
+  venues: ["The Damp Ferret, Slough", "Upstairs at Greggs", "Kettering Leisure Centre (Sports Hall B)", "The Slug & Regret", "Dave's Garage", "Car Park Level 4", "The Old Carpet Warehouse", "Scout Hut, Lower Wobbling", "The Wrong Arms", "Behind the Big Tesco", "The O3 Arena", "St Barry's Church Hall"],
+  dates: ["Tuesday, after the bins", "Friday the 13th-ish", "31st February", "Next Thursday (or the one after)", "Sunday, 6am sharp", "Whenever Gary's free", "Saturday, weather permitting", "Bank Holiday Monday, 11.45pm", "Last Wednesday", "Every night until asked to stop"],
+  supports: ["Dave's Cousin", "a man with a kazoo", "The Raffle", "someone's dad", "a very long soundcheck", "DJ Admin", "an uncertain magician", "nobody, they cancelled"],
+  smallPrint: ["Bring your own chair.", "No refunds. No encores. No eye contact.", "Doors 7pm. Windows 7.30.", "Tickets £4 or a decent sandwich.", "Buffet closes at nine.", "The bass player is new. Be kind.", "Earplugs strongly advised.", "Under-12s must bring a grown-up. So must the drummer.", "Merch: one tea towel.", "Please return the trolley afterwards.", "Contains flashing lights and one flute."]
+};
