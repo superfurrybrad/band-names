@@ -12,7 +12,10 @@
 <body>
   <header>
     <h1>Stupid Band Names</h1>
-    <button id="open-favs" type="button">Favourites <span id="fav-count">0</span></button>
+    <nav>
+      <button id="open-past" type="button">Past bands</button>
+      <button id="open-favs" type="button">Favourites <span id="fav-count">0</span></button>
+    </nav>
   </header>
 
   <main>
@@ -32,9 +35,19 @@
       <h2 id="favs-title">Favourites</h2>
       <button id="close-favs" type="button">Close</button>
     </div>
-    <p id="fav-warning" role="alert" hidden>This browser isn't letting the page save, so favourites will vanish when you close it. Private browsing can cause this.</p>
+    <p id="fav-warning" role="alert" hidden>This browser isn't letting the page save, so favourites and past bands will vanish when you close it. Private browsing can cause this.</p>
     <p id="fav-empty">No favourites yet. Tap the heart when a band deserves it.</p>
-    <ul id="fav-list"></ul>
+    <ul id="fav-list" class="bands"></ul>
+  </dialog>
+
+  <dialog id="past" aria-labelledby="past-title">
+    <div class="favs-head">
+      <h2 id="past-title">Past bands</h2>
+      <button id="close-past" type="button">Close</button>
+    </div>
+    <p id="past-note">The last 100 bands you've seen, newest first. Tap one to bring it back.</p>
+    <ul id="past-list" class="bands"></ul>
+    <button id="clear-past" type="button">Clear past bands</button>
   </dialog>
 
   <noscript>This page needs JavaScript to invent bands.</noscript>

@@ -29,15 +29,13 @@ function fill(pattern, words, used) {
 }
 
 const READY_MADE_CHANCE = 1 / 3;
-const seenReadyMade = new Set();
 
 function makeName(genre, headliner = false) {
   const words = GENRES[genre];
-  // Each ready-made name headlines once until the page is reloaded. Support slots don't count.
-  const readyMade = words.readyMade.filter(n => !headliner || !seenReadyMade.has(n));
+  // A ready-made name won't headline again while it's in the past bands list.
+  const readyMade = words.readyMade.filter(n => !headliner || !past.some(p => p.name === n));
   if (readyMade.length && Math.random() < READY_MADE_CHANCE) {
     const name = pick(readyMade);
-    if (headliner) seenReadyMade.add(name);
     return { name, used: {} };
   }
   const used = {};
@@ -47,7 +45,9 @@ function makeName(genre, headliner = false) {
 
 function makeBand(previousGenre) {
   const genre = pick(Object.keys(GENRES).filter(g => g !== previousGenre));
-  const { name, used } = makeName(genre, true);
+  let made = makeName(genre, true);
+  for (let i = 0; i < 20 && past.some(p => p.name === made.name); i++) made = makeName(genre, true);
+  const { name, used } = made;
   const albums = GENRES[genre].albums.filter(p =>
     [...p.matchAll(/\{=(\w+)\}/g)].every(m => m[1] in used));
   let support = pick(GIG.supports);
@@ -393,26 +393,30 @@ function posterSVG(band) {
   return `<svg viewBox="0 0 400 600" aria-hidden="true">${STYLES[band.genre].draw(band, seeded(band.seed), id)}</svg>`;
 }
 
-/* ---------- Favourites, kept in this browser's localStorage ---------- */
+/* ---------- Favourites and past bands, kept in this browser's localStorage ---------- */
 const STORE = "stupid-band-names:favourites";
+const PAST_STORE = "stupid-band-names:past";
+const PAST_LIMIT = 100;
 let favourites = [];
+let past = []; // newest first
 let canSave = true;
 
 function isBand(b) {
   return b && typeof b.id === "string" && Number.isFinite(b.seed) && Object.hasOwn(STYLES, b.genre) &&
     ["name", "album", "venue", "date", "support", "smallPrint"].every(k => typeof b[k] === "string");
 }
-function loadFavourites() {
+function load(key) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE) || "[]");
-    favourites = Array.isArray(saved) ? saved.filter(isBand) : [];
+    const saved = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(saved) ? saved.filter(isBand) : [];
   } catch (e) {
     if (!(e instanceof SyntaxError)) canSave = false;
+    return [];
   }
 }
-function saveFavourites() {
+function save(key, bands) {
   try {
-    localStorage.setItem(STORE, JSON.stringify(favourites));
+    localStorage.setItem(key, JSON.stringify(bands));
     canSave = true;
   } catch {
     canSave = false;
@@ -450,11 +454,16 @@ function updateHeart() {
   $("fav-count").textContent = favourites.length;
 }
 
+const bandButton = b => `<button type="button" class="show" data-id="${esc(b.id)}">${posterSVG(b)}<span><strong>${esc(b.name)}</strong><em>${esc(b.album)}</em><small>${esc(GENRES[b.genre].label)}</small></span></button>`;
+
+function renderPast() {
+  $("past-list").innerHTML = past.map(b => `<li>${bandButton(b)}</li>`).join("");
+}
+
 function renderFavourites() {
   $("fav-warning").hidden = canSave;
   $("fav-empty").hidden = favourites.length > 0;
-  $("fav-list").innerHTML = favourites.map(f => `<li>
-    <button type="button" class="show" data-id="${esc(f.id)}">${posterSVG(f)}<span><strong>${esc(f.name)}</strong><em>${esc(f.album)}</em><small>${esc(GENRES[f.genre].label)}</small></span></button>
+  $("fav-list").innerHTML = favourites.map(f => `<li>${bandButton(f)}
     <button type="button" class="remove" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join("");
 }
 
@@ -464,14 +473,19 @@ function openFavourites() {
   $("favs").scrollTop = 0;
 }
 
-const nextBand = () => show(makeBand(current && current.genre));
+function nextBand() {
+  const band = makeBand(current && current.genre);
+  past = [band, ...past].slice(0, PAST_LIMIT);
+  save(PAST_STORE, past);
+  show(band);
+}
 $("next").addEventListener("click", nextBand);
 $("poster").addEventListener("click", nextBand);
 
 $("heart").addEventListener("click", () => {
   const had = favourites.some(f => f.id === current.id);
   favourites = had ? favourites.filter(f => f.id !== current.id) : [current, ...favourites];
-  saveFavourites();
+  save(STORE, favourites);
   updateHeart();
   if (!canSave && !had) openFavourites(); // shows the "can't save" warning
 });
@@ -485,7 +499,7 @@ $("fav-list").addEventListener("click", e => {
   const index = favourites.findIndex(f => f.id === button.dataset.id);
   if (button.classList.contains("remove")) {
     favourites.splice(index, 1);
-    saveFavourites();
+    save(STORE, favourites);
     renderFavourites();
     updateHeart();
     const left = document.querySelectorAll(".remove");
@@ -496,13 +510,39 @@ $("fav-list").addEventListener("click", e => {
   }
 });
 
-// Keep up with changes made in another tab.
-window.addEventListener("storage", e => {
-  if (e.key !== STORE && e.key !== null) return;
-  loadFavourites();
-  updateHeart();
-  if ($("favs").open) renderFavourites();
+$("open-past").addEventListener("click", () => {
+  renderPast();
+  $("past").showModal();
+  $("past").scrollTop = 0;
+});
+$("close-past").addEventListener("click", () => $("past").close());
+$("clear-past").addEventListener("click", () => {
+  past = [current]; // the band on screen stays
+  save(PAST_STORE, past);
+  renderPast();
+  $("past").scrollTop = 0;
+  $("close-past").focus();
+});
+$("past-list").addEventListener("click", e => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  $("past").close();
+  show(past.find(b => b.id === button.dataset.id));
 });
 
-loadFavourites();
+// Keep up with changes made in another tab.
+window.addEventListener("storage", e => {
+  if (e.key === STORE || e.key === null) {
+    favourites = load(STORE);
+    updateHeart();
+    if ($("favs").open) renderFavourites();
+  }
+  if (e.key === PAST_STORE || e.key === null) {
+    past = load(PAST_STORE);
+    if ($("past").open) renderPast();
+  }
+});
+
+favourites = load(STORE);
+past = load(PAST_STORE);
 nextBand();
