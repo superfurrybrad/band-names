@@ -28,8 +28,18 @@ function fill(pattern, words, used) {
   });
 }
 
-function makeName(genre) {
+const READY_MADE_CHANCE = 1 / 3;
+const seenReadyMade = new Set();
+
+function makeName(genre, headliner = false) {
   const words = GENRES[genre];
+  // Each ready-made name headlines once until the page is reloaded. Support slots don't count.
+  const readyMade = words.readyMade.filter(n => !headliner || !seenReadyMade.has(n));
+  if (readyMade.length && Math.random() < READY_MADE_CHANCE) {
+    const name = pick(readyMade);
+    if (headliner) seenReadyMade.add(name);
+    return { name, used: {} };
+  }
   const used = {};
   const name = pick(words.names).replace(/\{(\w+)\}/g, (_, key) => (used[key] = pick(words[key])));
   return { name, used };
@@ -37,7 +47,7 @@ function makeName(genre) {
 
 function makeBand(previousGenre) {
   const genre = pick(Object.keys(GENRES).filter(g => g !== previousGenre));
-  const { name, used } = makeName(genre);
+  const { name, used } = makeName(genre, true);
   const albums = GENRES[genre].albums.filter(p =>
     [...p.matchAll(/\{=(\w+)\}/g)].every(m => m[1] in used));
   let support = pick(GIG.supports);

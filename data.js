@@ -1,6 +1,7 @@
 /*
   All the words and jokes. Add your own!
 
+  readyMade is a list of complete band names, used exactly as written.
   names / albums are patterns. {thing} picks a random entry from that genre's
   "thing" list. In an album, {=thing} reuses the word already in the band name
   (that pattern is skipped if the name didn't use one).
@@ -8,6 +9,7 @@
 const GENRES = {
   doom: {
     label: "Doom metal",
+    readyMade: ["Terminal Sump", "Handful of Calf", "Morons & Sadness", "The Crevicel", "Actual Vomit", "Taxidermy Fox", "Multiple Attached Tentacles", "Burning Pete", "Colonel Detritus", "The Rising Gas", "Big Stink & The Gremlin Line", "The Snowman Remnants", "Hot Desk Sadness", "Deathwish Ladybird"],
     names: ["{place} of {misery}", "{adj} {place}", "{misery} {beast}", "{adj} {beast}"],
     albums: ["Eternal {misery}", "Hymns to {misery}", "{number} Winters of {misery}", "The {adj} Teatime", "Still No {comfort}", "Beyond the {adj} {place}", "{=misery} II: More {=misery}", "Funeral for a {comfort}"],
     place: ["Cathedral", "Crypt", "Conservatory", "Tomb", "Car Park", "Abyss", "Utility Room", "Monolith", "Bungalow", "Garden Centre", "Throne", "Airing Cupboard"],
@@ -19,6 +21,7 @@ const GENRES = {
   },
   folk: {
     label: "Indie folk",
+    readyMade: ["The Old Tunic Tug", "Biscuit & Smells", "Frumpy Aunt", "The Grimsby Staple", "Memories of Barnyard", "The Pasta Apology", "Secret Loaf", "Papa Snood", "The Hard of Hearing Emu", "With Intruding Foot", "The Bacon Biscuits", "Interim Rations", "Well Done Merengue", "The Roving Homeless"],
     names: ["The {adj} {veg}", "{person} & the {veg}", "{person}'s {object}", "{adj} {object}", "The {veg} of {village}"],
     albums: ["Letters to a {object}", "Songs for a {adj} {object}", "I Whittled This for {person}", "{village} in the Rain", "Leaving {village} (By Bus)", "My {object} Has Your Eyes", "Oh, {person}, the {veg}", "The {=object} Sessions"],
     adj: ["Reluctant", "Gentle", "Wistful", "Barefoot", "Woollen", "Hand-Reared", "Sleepy", "Apologetic", "Unvarnished", "Foraged", "Tearful", "Free-Range"],
@@ -29,6 +32,7 @@ const GENRES = {
   },
   synth: {
     label: "Synthwave",
+    readyMade: ["Project Bungalow", "Big Button Phone", "Fat Separator", "Eggnet", "Faded Beige", "Sizable Dent", "The Airport Knives", "Better Liquids", "Nasal Mist", "Buffalo Hollyoaks", "Carbonara Stains", "Safety Shoes"],
     names: ["{neon} {job}", "{job} {year}", "{neon} {thing}", "{thing} {year}", "{city} {job}"],
     albums: ["{neon} {part}", "{city} After Dark", "Drive to the {errand}", "{neon} {errand}", "Midnight at the {errand}", "{year}: The Year of the {thing}", "Return of the {=job}", "Insert {part} to Continue"],
     neon: ["Laser", "Neon", "Turbo", "Chrome", "Cyber", "Midnight", "Hyper", "Vector", "Infra-Red", "Electric", "Mega", "Holographic"],
@@ -41,6 +45,7 @@ const GENRES = {
   },
   punk: {
     label: "Punk",
+    readyMade: ["Junkie Mum", "List of my Lifefails", "My Many Misdemeanors", "General Stickiness", "Corona Swabs", "Fat Jabs", "Dog Pram", "MAGA Sandals", "They Give You Spoons", "Medium Level Chaos", "Hold Out Leftie", "The Ombudsman", "Emergency Egg Trip", "Pac-a-mac Sog", "Micky Skin & The Flint"],
     names: ["{adj} {noun}", "The {plural}", "{verb} the {plural}", "{noun} {event}"],
     albums: ["Wrong {noun}", "{verb} Your {noun}", "No {plural}, No Masters", "Never Mind the {plural}", "{adj} and Proud of It", "Who Ate My {noun}?", "Banned From the {place}", "14 Songs, 9 Minutes", "Oi! {plural}!", "Sick of the {place}"],
     adj: ["Rancid", "Angry", "Soggy", "Expired", "Illegal", "Stapled", "Feral", "Unpaid", "Greasy", "Grounded", "Itchy", "Overdue"],
@@ -52,6 +57,7 @@ const GENRES = {
   },
   psych: {
     label: "Psychedelic rock",
+    readyMade: ["Gorilla Yeast", "Tickle Scramble", "Aubergine Mystery", "Peanut Dust", "One Banana Lunchtime", "Foreign Asparagus", "The Curry Whispers", "Session Lemon 🍋", "Absolute Ocelot", "Reciprocal Sandwich", "Eight Hour Salah", "The Hash Brown Emergency Scenario", "The Six Pence Standoff"],
     names: ["The {colour} {snack} {group}", "{number} {adj} {animals}", "{adj} {snack}", "The {adj} {animals}", "Captain {snack}'s {group}"],
     albums: ["Inside the {snack}", "{colour} Is a {shape}", "My {organ} Is a {shape}", "The {adj} World of {gent}", "Have You Seen My {organ}?", "{gent} and the {colour} {shape}", "Tuesday Is a {snack}", "Side Two Is Just {animals}"],
     colour: ["Tangerine", "Purple", "Marmalade", "Turquoise", "Paisley", "Crimson", "Mustard", "Invisible"],
@@ -66,6 +72,7 @@ const GENRES = {
   },
   jazz: {
     label: "Jazz fusion",
+    readyMade: ["Sophisticated Scallop", "Steve Saunders and the Semitones", "Seminal Goatie", "MasterTrousers", "Odd Weiner", "Sandwich Miguel", "Serious Ham", "Sausage Lobby", "Johnny Restaurant", "Jizzy Dish", "Dad Mum Dave", "More Naan"],
     names: ["{person} {size}", "{adj} {noun}", "The {adj} {size}", "{noun} in {time}", "{person}'s {adj} {noun}"],
     albums: ["{noun} in {time}", "Live at the {place}", "{adj} {noun} (Parts 1–{big})", "Sorry About the {solo}", "The {solo} Continues", "Conversations With a {noun}", "Where Is Beat One?", "{big} Minutes of {solo}", "{=person} Finds the Tune"],
     person: ["Clive Bongo", "Herbie Handbag", "Chet Biscuit", "Miles Offbeat", "Lonnie Trousers", "Big Nigel", "Wendell Sprong", "Dizzy Geoff", "Pat Matinee", "Thelonious Mop"],
@@ -79,6 +86,7 @@ const GENRES = {
   },
   boyband: {
     label: "Boy band",
+    readyMade: ["Liam and The Lion King Moment", "Manscaping", "Swoon", "Squishy", "Big Features", "Mum Chat", "Micky Speedos", "Flabby Mamma", "Kinky Biscuit", "Back for Tacos 🌮"],
     names: ["{number} {dream}", "{dream} {number}", "{dream} {place}", "{odd} {guys}", "{number} {odd} {guys}", "Boyz II {role}"],
     albums: ["Girl, You're My {thing}", "{thing} of Love", "Matching {clothes}", "Baby, {plea}", "{plea} (Ooh Yeah)", "Tears on My {clothes}", "Five Stools, One Key Change", "Hold My {thing}", "Straight Outta {place}"],
     number: ["4", "5", "Six", "N", "98%", "2 Many", "One and a Half", "Just 3"],
@@ -93,6 +101,7 @@ const GENRES = {
   },
   euro: {
     label: "Eurodance",
+    readyMade: ["Chicken Tikka Wipeout", "Cowabunga", "Banging Season", "Brazilian Butt Cream", "Aroma Zona", "Big Meat"],
     names: ["{prefix} {noun}", "{prefix} {noun} feat. {mc}", "DJ {food}", "DJ {food} feat. {mc}", "{noun} {number}", "{prefix} {number}"],
     albums: ["{verb} the {body}", "{verb} It! ({verb} It!)", "La La {food}", "Rhythm of the {food}", "Boom Boom {noun}", "{verb} to the {noun}", "Saturday Night {food}", "Move Your {body}", "No Limit on {food}"],
     prefix: ["Mega", "Techno", "Maxi", "Turbo", "Euro", "Ultra", "Hyper", "Disko", "Super", "Aqua"],
