@@ -1,8 +1,8 @@
 "use strict";
 /*
   The posters. Each genre has a KIT: colour schemes, fonts, and its own way of drawing
-  backgrounds, illustrations, frames and lettering. Six LAYOUTS arrange those parts,
-  so any genre can appear in any layout. The sheet is 400 x 600, and everything from
+  backgrounds, illustrations, frames and lettering. LAYOUTS and OBJECTS arrange those
+  parts, so any genre can appear in any of them. The sheet is 400 x 600, and everything from
   y = 430 down (the "foot") holds the album title and gig details.
 
   Palette: bg/bg2 background, ink title, foot/on/album bottom strip and its text,
@@ -438,6 +438,7 @@ const KITS = {
 /* ---------- Layouts ---------- */
 const isLight = hex => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][n], 0) > 135;
 function label(c, y, backing) {
+  if (c.b.art !== 2) return ""; // newer posters leave the genre to the page caption
   const colour = isLight(c.p.bg) ? c.p.k : c.p.ink;
   const text = GENRES[c.b.genre].label, o = { x: 40, y, w: 320, h: 24, max: 17, font: KITS[c.b.genre].body, weight: 700, spacing: 0.08, upper: true, fill: colour };
   const w = measure(text.toUpperCase(), o) * 17 + 22;
@@ -446,9 +447,9 @@ function label(c, y, backing) {
 
 const LAYOUTS = {
   // Big illustration under the name.
-  hero: (c, kit) => at(200 + between(c, -14, 14), 326, c.b.genre === "psych" ? 0.9 : 0.98, kit.hero(c, c.icon), between(c, -8, 8)) + kit.title(c, { x: 22, y: 46, w: 356, h: 164 }) + label(c, 16, c.p.bg),
+  hero: (c, kit) => at(200 + between(c, -14, 14), 326, c.b.genre === "psych" ? 0.9 : 0.98, kit.hero(c, c.icon), between(c, -8, 8)) + kit.title(c, { x: 22, y: c.top, w: 356, h: 210 - c.top }) + label(c, 16, c.p.bg),
   // The genre's own set piece.
-  scene: (c, kit) => kit.scene(c) + kit.title(c, { x: 22, y: 46, w: 356, h: 158 }) + label(c, 16, c.p.bg),
+  scene: (c, kit) => kit.scene(c) + kit.title(c, { x: 22, y: c.top, w: 356, h: 204 - c.top }) + label(c, 16, c.p.bg),
   // Wallpaper of illustrations with the name on a panel.
   pattern(c, kit) {
     const step = pick([78, 98, 124], c.r), size = step / 250, turn = between(c, -20, 20);
@@ -460,36 +461,216 @@ const LAYOUTS = {
       }
     }
     return `<defs><g id="${one}">${drawArt(c.icon, c.p, 15, c.p.l)}${drawArt(c.icon, c.p, 6)}</g><g id="${two}">${drawArt(c.extra, c.p, 15, c.p.l)}${drawArt(c.extra, c.p, 6)}</g></defs>${tiles}` +
-      kit.plate(c, 34, 116, 332, 208) + label(c, 134) + kit.title(c, { x: 54, y: 160, w: 292, h: 146 });
+      kit.plate(c, 34, 116, 332, 208) + label(c, 134) + kit.title(c, c.b.art === 2 ? { x: 54, y: 160, w: 292, h: 146 } : { x: 54, y: 136, w: 292, h: 168 });
   },
   // Enormous lettering with a row of small illustrations.
   giant(c, kit) {
     const n = pick([1, 3, 4, 5], c.r);
-    return kit.title(c, { x: 18, y: 48, w: 364, h: 290 }) + label(c, 16, c.p.bg) +
+    return kit.title(c, { x: 18, y: c.top + 2, w: 364, h: 336 - c.top }) + label(c, 16, c.p.bg) +
       times(n, i => at(200 + (i - (n - 1) / 2) * 82, 384, n === 1 ? 0.42 : 0.33, drawArt(i % 2 ? c.extra : c.icon, c.p, 20, c.p.l) + drawArt(i % 2 ? c.extra : c.icon, c.p, 6), between(c, -8, 8)));
   },
   // Framed portrait with the name underneath.
   portrait: (c, kit) => (kit.under ? kit.under(c) : "") + kit.frame(c, kit.hero(c, c.icon)) + label(c, 14, c.p.bg) + kit.title(c, { x: 22, y: 326, w: 356, h: 100 }),
   // Huge cropped illustration, name on a panel low down.
   low: (c, kit) => at(200 + between(c, -40, 40), 168, 1.7, c.b.genre === "psych" ? drawArt(c.icon, c.p, 20, c.p.b) + drawArt(c.icon, c.p, 4) : kit.hero(c, c.icon), between(c, -14, 14)) +
-    kit.plate(c, 16, 286, 368, 136) + label(c, 296) + kit.title(c, { x: 34, y: 318, w: 332, h: 96 })
+    kit.plate(c, 16, 286, 368, 136) + label(c, 296) + kit.title(c, c.b.art === 2 ? { x: 34, y: 318, w: 332, h: 96 } : { x: 34, y: 302, w: 332, h: 106 })
+};
+
+/* ---------- Objects ----------
+   Posters made to look like things from a gig. Unlike LAYOUTS, each one places the
+   album and gig details itself. */
+const luminance = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .reduce((sum, v, i) => sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), 0);
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+// A printed surface: paper colour, ink, a second ink that shows up on it, and a
+// copy of c whose title lettering suits it.
+function surface(c) {
+  const { p } = c, dark = c.b.genre === "synth" || c.b.genre === "euro";
+  const paper = dark ? p.foot : p.l, ink = dark ? p.on : p.k;
+  const second = [p.b, p.a, p.album, p.bg2, p.bg, p.c].find(x => contrast(x, paper) >= 4.5 && x !== ink) || ink;
+  const name = dark || (c.b.genre === "boyband" && contrast(p.ink, paper) > 3) ? p.ink : ink;
+  return { paper, ink, second, on: { ...c, p: { ...p, bg: paper, ink: name } } };
+}
+// Stretches a line of lettering to fill a box exactly, like woodblock type.
+function stretched(text, font, x, y, w, h, fill) {
+  pen.font = `400 100px '${font}'`;
+  const m = pen.measureText(text), tw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, th = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  const sx = w / tw, sy = h / th;
+  return `<text transform="translate(${n1(x + m.actualBoundingBoxLeft * sx)} ${n1(y + m.actualBoundingBoxAscent * sy)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})" font-family="'${font}'" font-size="100" fill="${fill}">${esc(text)}</text>`;
+}
+const naturalHeight = (text, font, w) => {
+  pen.font = `400 100px '${font}'`;
+  const m = pen.measureText(text);
+  return w * (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+};
+// Loops of script fonts and blackletter capitals don't survive stretching.
+const blockFont = c => ({ "Mr Dafoe": "Racing Sans One", Pacifico: "Lilita One" })[c.font] || c.font;
+const words = (c, text, box, fill, more = {}) => block(text, { font: KITS[c.b.genre].body, max: 18, maxLines: 2, lead: 1.15, ...box, fill, ...more });
+const albumLine = (c, box, fill, more = {}) => block(c.b.album, { font: `'${c.font}', ${KITS[c.b.genre].body}`, max: 30, maxLines: 2, lead: 1.1, ...box, fill, ...more });
+function standardFoot(c, kit) {
+  const anchor = c.b.genre === "jazz" ? c.align : "middle";
+  return kit.foot(c) + albumLine(c, { x: 26, y: 442, w: 348, h: 50, anchor }, c.p.album) + details(c.b, { font: kit.body, fill: c.p.on, y: 496, anchor });
+}
+
+const OBJECTS = {
+  // Old fight-bill printing: every word stretched to the full width.
+  bill(c) {
+    const { paper, ink, second } = surface(c), font = blockFont(c), upper = font !== "Pirata One";
+    // Small joining words share a line with the next word; the rest get a line each.
+    const lines = [];
+    let held = "";
+    for (const w of c.b.name.split(" ")) {
+      if (/^(the|of|and|&|a|to|my|for|in|ii|at)$/i.test(w) || !/[a-z0-9]/i.test(w)) held += w + " ";
+      else { lines.push(held + w); held = ""; }
+    }
+    if (held) lines.length ? (lines[lines.length - 1] += " " + held.trim()) : lines.push(held.trim());
+    const text = lines.map(l => (upper ? l.toUpperCase() : l)), H = 292, gap = 12;
+    const heights = text.map(l => Math.min(190, naturalHeight(l, font, 352)));
+    const squash = Math.min(1.7, (H - gap * (text.length - 1)) / heights.reduce((a, b) => a + b, 0));
+    let y = 64 + (H - gap * (text.length - 1) - squash * heights.reduce((a, b) => a + b, 0)) / 2;
+    const name = text.map((l, i) => {
+      const line = stretched(l, font, 24, y, 352, heights[i] * squash, i % 2 ? second : ink);
+      y += heights[i] * squash + gap;
+      return line;
+    }).join("");
+    const side = { y: 384, w: 118, h: 88, max: 19, maxLines: 4 };
+    return rect(0, 0, 400, 600, paper) + rect(24, 18, 352, 30, ink) + words(c, c.b.date, { x: 34, y: 19, w: 332, h: 28, max: 19, maxLines: 1 }, paper, { weight: 700 }) + name +
+      rect(24, 370, 352, 4, ink) + rect(24, 482, 352, 4, ink) +
+      at(200, 428, 0.46, drawArt(c.icon, { ...c.p, k: c.b.genre === "synth" || c.b.genre === "euro" ? c.p.k : ink }, 6)) +
+      albumLine(c, { x: 24, ...side }, second) + words(c, `with ${c.b.support}`, { x: 258, ...side, max: 17 }, ink) +
+      words(c, c.b.venue, { x: 24, y: 492, w: 352, h: 56, max: 34 }, ink, { weight: 700 }) + words(c, c.b.smallPrint, { x: 24, y: 556, w: 352, h: 24, max: 14, maxLines: 1 }, ink);
+  },
+
+  // The name runs up the side at full height.
+  sideways(c, kit) {
+    const { paper, ink, second } = surface(c), { p } = c, font = blockFont(c), left = c.style < 0.5;
+    const upper = font !== "Pirata One", name = upper ? c.b.name.toUpperCase() : c.b.name;
+    const { lines } = fit(name, { w: 560, h: 128, font, maxLines: 2, lead: 1 });
+    const h = Math.min(134 / lines.length - 6, ...lines.map(l => naturalHeight(l, font, 560) * 1.9));
+    const strip = `<g transform="translate(${left ? 0 : 246} 600) rotate(-90)">${rect(0, 0, 600, 154, p.foot)}${lines.map((l, i) => stretched(l, font, 20, 77 - (h * lines.length + 10 * (lines.length - 1)) / 2 + i * (h + 10), 560, h, i ? p.on : p.album)).join("")}</g>`;
+    const x = left ? 154 : 0, col = { x: x + 18, w: 210, anchor: "start" };
+    return kit.bg(c) + at(x + 123, 176, 0.98, kit.hero(c, c.icon), between(c, -8, 8)) + rect(x, 346, 246, 254, paper) +
+      albumLine(c, { ...col, y: 358, h: 72, maxLines: 3 }, second) + words(c, c.b.date, { ...col, y: 438, h: 42 }, ink, { weight: 700 }) +
+      words(c, c.b.venue, { ...col, y: 480, h: 40, max: 17 }, ink) + words(c, `Support: ${c.b.support}`, { ...col, y: 522, h: 34, max: 14 }, ink) +
+      words(c, c.b.smallPrint, { ...col, y: 556, h: 32, max: 13 }, ink) + strip;
+  },
+
+  ticket(c, kit) {
+    const { paper, ink, second, on } = surface(c), n = String(c.b.seed % 100000).padStart(5, "0");
+    const seat = pick(["Row Z, seat broken", "Standing (leaning allowed)", "Restricted view of everything", "Seat 14, shared", "Row A, facing the wall", "Next to the speaker, sorry"], c.r);
+    let x = 0, bars = "";
+    while (x < 150) { const w = 1.5 + c.r() * 4; bars += `M${n1(x)} 0h${n1(w)}v34h-${n1(w)}z`; x += w + 1.5 + c.r() * 3; }
+    const outline = "M34 22H366V424a16 16 0 0 0 0 32V578H34V456a16 16 0 0 0 0-32z";
+    return kit.bg(c) + `<g transform="rotate(${n1(between(c, -4, 4))} 200 300)">${path(outline, c.p.k, 'opacity=".35" transform="translate(6 8)"')}${path(outline, paper)}` +
+      path("M54 440H346", "none", `stroke="${ink}" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"`) +
+      kit.title(on, { x: 48, y: 36, w: 304, h: 134 }) + `<defs><clipPath id="${c.id}pic"><rect x="50" y="180" width="300" height="136"/></clipPath></defs>` +
+      rect(50, 180, 300, 136, c.p.bg2) + `<g clip-path="url(#${c.id}pic)">${at(200, 262, 1.1, drawArt(c.icon, c.p, 16, c.p.l) + drawArt(c.icon, c.p, 5), between(c, -10, 10))}</g>` +
+      albumLine(c, { x: 50, y: 322, w: 300, h: 40, max: 24 }, second) + words(c, c.b.date, { x: 50, y: 364, w: 300, h: 26, max: 19, maxLines: 1 }, ink, { weight: 700 }) +
+      words(c, c.b.venue, { x: 50, y: 390, w: 300, h: 24, max: 16, maxLines: 1 }, ink) +
+      words(c, `Admit one. ${seat}.`, { x: 50, y: 462, w: 300, h: 24, max: 16, maxLines: 1 }, ink, { weight: 700 }) +
+      words(c, `Support: ${c.b.support}`, { x: 50, y: 486, w: 300, h: 20, max: 14, maxLines: 1 }, ink) + words(c, c.b.smallPrint, { x: 50, y: 505, w: 300, h: 18, max: 13, maxLines: 1 }, ink) +
+      at(54, 532, 1, path(bars, ink)) + words(c, `No. ${n}`, { x: 220, y: 532, w: 130, h: 34, max: 24, anchor: "end" }, second, { weight: 700 }) + "</g>";
+  },
+
+  // The debut album itself, with the record sliding out.
+  sleeve(c, kit) {
+    const { paper, ink, second } = surface(c), { p } = c, inner = { ...c, id: c.id + "v", layout: "pattern" };
+    const cx = 268, cy = 176;
+    return rect(0, 0, 400, 600, paper) + circle(cx, cy, 124, "#141416") +
+      `<g fill="none" stroke="#fff" opacity=".16">${times(9, i => circle(cx, cy, 58 + i * 7, "none"))}</g>` +
+      path(`M${cx} ${cy}L${cx + 118} ${cy - 38}A124 124 0 0 1 ${cx + 122} ${cy + 20}z`, "#fff", 'opacity=".12"') + circle(cx, cy, 44, p.a) + circle(cx, cy, 5, paper) +
+      `<defs><clipPath id="${c.id}pic"><rect width="400" height="430"/></clipPath></defs>${rect(26, 36, 284, 290, p.k, 'opacity=".35"')}` +
+      `<g transform="translate(20 28) scale(.71 .667)"><g clip-path="url(#${c.id}pic)">${kit.bg(inner)}</g></g>` +
+      at(162, 236, 0.74, kit.hero(inner, c.icon), between(c, -8, 8)) + `<g transform="translate(20 28) scale(.71)">${c.b.genre === "psych" ? rect(0, 0, 400, 162, p.bg) : ""}${kit.title(inner, { x: 16, y: 10, w: 368, h: 142 })}</g>` +
+      albumLine(c, { x: 22, y: 336, w: 356, h: 92, max: 50, anchor: "start" }, second) + rect(22, 438, 356, 3, ink) +
+      words(c, `Album launch: ${c.b.date}`, { x: 22, y: 450, w: 356, h: 28, max: 20, maxLines: 1, anchor: "start" }, ink, { weight: 700 }) +
+      words(c, c.b.venue, { x: 22, y: 478, w: 356, h: 26, max: 18, maxLines: 1, anchor: "start" }, ink) +
+      words(c, `Support: ${c.b.support}`, { x: 22, y: 508, w: 356, h: 22, max: 15, maxLines: 1, anchor: "start" }, ink) + words(c, c.b.smallPrint, { x: 22, y: 530, w: 356, h: 20, max: 14, maxLines: 1, anchor: "start" }, ink) +
+      [p.a, p.b, p.c, p.bg2].map((col, i) => rect(22 + i * 89, 566, 89, 12, col)).join("");
+  },
+
+  // A home-made demo tape.
+  cassette(c, kit) {
+    const { p } = c, turn = between(c, -9, 9), pen2 = { font: "'Permanent Marker', cursive", fill: "#1b1b22" };
+    const reel = x => circle(x, 40, 23, "#f4f1ea") + times(6, i => `<g transform="translate(${x} 40) rotate(${i * 60})">${rect(-3, -23, 6, 10, "#1b1b22")}</g>`) + circle(x, 40, 23, "none", 'stroke="#1b1b22" stroke-width="3"');
+    const tape = path("M-168-108H168Q178-108 178-98V104Q178 114 168 114H-168Q-178 114-178 104V-98Q-178-108-168-108z", p.k, 'stroke="#fff" stroke-width="3"') +
+      rect(-158, -92, 316, 162, "#fffdf6", 'rx="6"') + rect(-158, -14, 316, 20, p.a) + rect(-158, 6, 316, 20, p.b) + rect(-158, 26, 316, 44, p.c) +
+      rect(-86, 8, 172, 64, "#1b1b22", 'rx="32"') + reel(-52) + reel(52) + rect(-22, 26, 44, 28, "#6b4a35") +
+      path("M-112 114L-100 82H100L112 114z", p.k, 'stroke="#fff" stroke-width="2"') + circle(-60, 100, 6, "#fff") + circle(60, 100, 6, "#fff") +
+      block(c.b.name, { x: -148, y: -90, w: 296, h: 74, max: 46, maxLines: 2, lead: 1.1, ...pen2 });
+    return kit.bg(c) + at(208, 246, 1, path("M-168-108H168Q178-108 178-98V104Q178 114 168 114H-168Q-178 114-178 104V-98Q-178-108-168-108z", p.k, 'opacity=".35"'), turn) +
+      at(200, 236, 1, tape, turn) + at(c.style < 0.5 ? 72 : 328, 72, 0.5, drawArt(c.icon, p, 26, "#fff") + drawArt(c.icon, p, 7), between(c, -20, 20)) +
+      at(c.style < 0.5 ? 270 : 130, 74, 1, rect(-104, -24, 208, 48, "#fffdf6") + block("Our demo. Please rewind.", { x: -96, y: -22, w: 192, h: 44, max: 20, maxLines: 1, ...pen2 }), between(c, -5, 5)) + standardFoot(c, kit);
+  },
+
+  // Noticeboard flyer with strips to tear off.
+  tearoff(c, kit) {
+    const { paper, ink, second, on } = surface(c), number = `07700 900${String(c.b.seed % 1000).padStart(3, "0")}`; // number range reserved for fiction
+    const gone = new Set([Math.floor(c.r() * 8), Math.floor(c.r() * 8)]);
+    const strips = times(8, i => {
+      const x = 28 + i * 43;
+      if (gone.has(i)) return path(`M${x} 470h43l-5 9l-7-4l-8 8l-9-6l-7 5z`, paper);
+      return `<g transform="rotate(${n1(between(c, -2.5, 2.5))} ${x + 21} 470)">${rect(x + 0.8, 469, 41.4, 112, paper)}<g transform="translate(${x + 21} 525) rotate(-90)">${block("Ring Gary", { x: -50, y: -17, w: 100, h: 17, max: 14, maxLines: 1, font: kit.body, weight: 700, fill: ink })}${block(number, { x: -50, y: 0, w: 100, h: 17, max: 14, maxLines: 1, font: kit.body, fill: ink })}</g></g>`;
+    });
+    return kit.bg(c) + rect(34, 30, 344, 446, c.p.k, 'opacity=".3"') + strips + rect(28, 22, 344, 449, paper) +
+      kit.title(on, { x: 40, y: 46, w: 320, h: 136 }) + at(200, 252, 0.6, drawArt(c.icon, c.p, 5), between(c, -8, 8)) +
+      albumLine(c, { x: 44, y: 322, w: 312, h: 46, max: 26 }, second) + words(c, c.b.date, { x: 44, y: 370, w: 312, h: 28, max: 20, maxLines: 1 }, ink, { weight: 700 }) +
+      words(c, c.b.venue, { x: 44, y: 397, w: 312, h: 24, max: 17, maxLines: 1 }, ink) + words(c, `Support: ${c.b.support}`, { x: 44, y: 422, w: 312, h: 20, max: 14, maxLines: 1 }, ink) +
+      words(c, c.b.smallPrint, { x: 44, y: 442, w: 312, h: 19, max: 13, maxLines: 1 }, ink) +
+      circle(203, 34, 10, c.p.k, 'opacity=".4"') + circle(200, 30, 10, c.p.a, `stroke="${c.p.k}" stroke-width="2"`) + circle(197, 27, 3, "#fff");
+  },
+
+  // Tour shirt from the merch table.
+  tee(c, kit) {
+    const { p } = c, { paper, on } = surface(c), print = { ...on, layout: "tee" };
+    const shirt = "M138 34L52 66L4 158L66 190L88 160V424H312V160L334 190L396 158L348 66L262 34Q200 78 138 34z";
+    return kit.bg(c) + path(shirt, p.k, 'opacity=".35" transform="translate(6 8)"') + path(shirt, paper, `stroke="${p.k}" stroke-width="3" stroke-linejoin="round"`) +
+      path("M138 34Q200 78 262 34L272 38Q200 98 128 38zM88 160L94 120M312 160L306 120", "none", `stroke="${contrast(p.k, paper) > 3 ? p.k : p.on}" stroke-width="2" opacity=".6"`) +
+      kit.title(print, { x: 98, y: 98, w: 204, h: 112 }) + at(200, 300, 0.78, kit.hero(print, c.icon)) + standardFoot(c, kit);
+  },
+
+  // Set list taped to the stage floor.
+  setlist(c, kit) {
+    const { p } = c, hand = { font: "'Permanent Marker', cursive", maxLines: 1, anchor: "start" }, ink = "#1b1b22";
+    const page = { ...c, p: { ...p, bg: "#fffdf6", ink: contrast(p.ink, "#fffdf6") > 3 || c.b.genre === "euro" ? p.ink : p.k } }, box = { x: 46, y: 46, w: 308, h: 116 };
+    const name = c.b.genre === "synth" ? title(page, box, { fill: p.k }) : kit.title(page, box); // chrome lettering needs a dark background
+    const songs = (c.b.songs || []).slice(0, 6), cut = Math.floor(c.r() * 5);
+    const tape = (x, y, t) => at(x, y, 1, rect(-38, -13, 76, 26, p.a, 'opacity=".92"'), t);
+    const list = songs.map((s, i) => {
+      const o = { ...hand, x: 60, y: 176 + i * 34, w: 282, h: 32, max: 23, fill: ink }, { size } = fit(s, o);
+      return block(s, o) + (i === cut ? path(`M54 ${193 + i * 34}q${n1(measure(s, o) * size / 2)} -7 ${n1(measure(s, o) * size + 12)} 2`, "none", `stroke="${ink}" stroke-width="4" stroke-linecap="round"`) : "");
+    }).join("");
+    return rect(0, 0, 400, 600, p.foot) + `<g stroke="${p.on}" opacity=".14">${path(times(8, i => `M${i * 56 + 10} 0V600`))}</g>` +
+      `<g transform="rotate(${n1(between(c, -2.5, 2.5))} 200 290)">${rect(40, 32, 330, 530, "#000", 'opacity=".35"')}${rect(34, 26, 332, 530, "#fffdf6")}` +
+      circle(306, 344, 44, "none", 'stroke="#a9713a" stroke-width="5" opacity=".28"') + name + list +
+      block("Encore (if anyone's left)", { ...hand, x: 60, y: 384, w: 250, h: 26, max: 17, fill: ink }) +
+      rect(54, 420, 292, 2, ink) + block(`Flog the album! “${c.b.album}”`, { ...hand, x: 54, y: 428, w: 292, h: 40, max: 19, maxLines: 2, fill: ink }) +
+      block(`${c.b.date}. ${c.b.venue}.`, { font: kit.body, x: 54, y: 470, w: 292, h: 40, max: 16, maxLines: 2, anchor: "start", weight: 700, fill: ink }) +
+      block(`Support: ${c.b.support}. ${c.b.smallPrint}`, { font: kit.body, x: 54, y: 510, w: 292, h: 36, max: 13, maxLines: 2, anchor: "start", fill: ink }) +
+      tape(48, 32, -42) + tape(352, 32, 42) + tape(48, 552, 42) + tape(352, 552, -42) + "</g>" + at(330, 398, 0.3, drawArt(c.icon, p, 24, "#fff") + drawArt(c.icon, p, 7), 12);
+  }
 };
 
 // Everything about a poster that's decided by the band's seed.
 function posterPlan(b) {
   const r = seeded(b.seed), kit = KITS[b.genre];
-  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), layout = pick(Object.keys(LAYOUTS), r), style = r();
+  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), layout = pick(b.art === 2 ? Object.keys(LAYOUTS) : [...Object.keys(LAYOUTS), ...Object.keys(OBJECTS)], r), style = r();
   const found = [...new Set([...artFor(b.name), ...artFor(b.album)])];
   const icon = found[0] || pick(kit.icons, r);
   const extra = found[1] || pick(kit.icons.filter(i => i !== icon), r);
   const align = pick(["start", "end", "middle"], r);
   const neon = pick([p.a, p.c, p.b], r);
-  return { b, r, p, font, layout, style, icon, extra, align, neon };
+  return { b, r, p, font, layout, style, icon, extra, align, neon, top: b.art === 2 ? 46 : 24 };
 }
-const posterFont = b => posterPlan(b).font;
+function posterFonts(b) {
+  const { font, layout } = posterPlan(b);
+  return layout === "setlist" || layout === "cassette" ? [font, "Permanent Marker"] : [font];
+}
 
 function drawPoster(b, id) {
   const c = { ...posterPlan(b), id }, kit = KITS[b.genre], { p } = c;
+  if (OBJECTS[c.layout]) return OBJECTS[c.layout](c, kit);
   const anchor = b.genre === "jazz" ? c.align : "middle";
   return kit.bg(c) + LAYOUTS[c.layout](c, kit) + kit.foot(c) +
     block(b.album, { x: 26, y: 442, w: 348, h: 50, max: 30, maxLines: 2, anchor, font: `'${c.font}', ${kit.body}`, fill: p.album }) +

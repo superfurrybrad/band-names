@@ -28,6 +28,14 @@ function makeName(genre, headliner = false) {
   return { name, used };
 }
 
+// Song titles for the set list poster, borrowed from the album title patterns.
+function makeSongs(genre) {
+  const patterns = GENRES[genre].albums.filter(p => !p.includes("{="));
+  const songs = new Set();
+  for (let i = 0; i < 40 && songs.size < 6; i++) songs.add(fill(pick(patterns), GENRES[genre], {}));
+  return [...songs];
+}
+
 function makeBand(previousGenre) {
   const genre = pick(Object.keys(GENRES).filter(g => g !== previousGenre));
   let made = makeName(genre, true);
@@ -41,7 +49,7 @@ function makeBand(previousGenre) {
   }
   const seed = Math.floor(Math.random() * 2 ** 31);
   return {
-    id: `${Date.now()}-${seed}`, seed, genre, name, support, art: 2,
+    id: `${Date.now()}-${seed}`, seed, genre, name, support, art: 3, songs: makeSongs(genre),
     album: fill(pick(albums), GENRES[genre], used),
     venue: pick(GIG.venues), date: pick(GIG.dates), smallPrint: pick(GIG.smallPrint)
   };
@@ -50,10 +58,10 @@ function makeBand(previousGenre) {
 let posterCount = 0;
 function posterSVG(band) {
   const id = `p${posterCount++}`; // keeps gradient names unique when several posters are on the page
-  const draw = band.art === 2 ? drawPoster(band, id) : CLASSIC_STYLES[band.genre].draw(band, seeded(band.seed), id);
+  const draw = band.art >= 2 ? drawPoster(band, id) : CLASSIC_STYLES[band.genre].draw(band, seeded(band.seed), id);
   return `<svg viewBox="0 0 400 600" aria-hidden="true">${draw}</svg>`;
 }
-const themeFor = band => band.art === 2 ? posterTheme(band) : CLASSIC_STYLES[band.genre].theme;
+const themeFor = band => band.art >= 2 ? posterTheme(band) : CLASSIC_STYLES[band.genre].theme;
 
 /* ---------- Favourites and past bands, kept in this browser's localStorage ---------- */
 const STORE = "stupid-band-names:favourites";
@@ -65,7 +73,8 @@ let canSave = true;
 
 function isBand(b) {
   return b && typeof b.id === "string" && Number.isFinite(b.seed) && Object.hasOwn(GENRES, b.genre) &&
-    ["name", "album", "venue", "date", "support", "smallPrint"].every(k => typeof b[k] === "string");
+    ["name", "album", "venue", "date", "support", "smallPrint"].every(k => typeof b[k] === "string") &&
+    (b.songs === undefined || (Array.isArray(b.songs) && b.songs.every(s => typeof s === "string")));
 }
 function load(key) {
   try {
@@ -109,6 +118,7 @@ function show(band) {
   poster.classList.remove("slap");
   void poster.offsetWidth; // restart the animation
   poster.classList.add("slap");
+  $("genre").textContent = label;
   $("announce").textContent = `${band.name}. ${label}. Debut album: ${band.album}. ${band.date}, ${band.venue}. Support: ${band.support}. ${band.smallPrint}`;
   updateHeart();
 }
