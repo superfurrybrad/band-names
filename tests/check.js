@@ -7,10 +7,15 @@ const { chromium } = require("playwright");
 const fs = require("fs"), http = require("http"), path = require("path");
 const root = path.join(__dirname, ".."), saved = JSON.parse(fs.readFileSync(path.join(__dirname, "saved-bands.json"), "utf8"));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+let updated = false; // acts out an update to the site: new styling and new version numbers
 const server = http.createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
   if (!file.startsWith(root) || !fs.existsSync(file)) return res.writeHead(404).end();
-  res.writeHead(200, { "content-type": types[path.extname(file)] || "text/plain" }).end(fs.readFileSync(file));
+  const headers = { "content-type": types[path.extname(file)] || "text/plain", "cache-control": "max-age=600" }; // as GitHub Pages does
+  let body = fs.readFileSync(file);
+  if (updated && file.endsWith("style.css")) body += "\n:root { --updated: yes; }";
+  if (updated && file.endsWith("index.html")) body = String(body).replace(/\?v=\d+/g, "?v=next");
+  res.writeHead(200, headers).end(body);
 });
 
 let failed = 0;
@@ -21,6 +26,11 @@ const check = (name, problems) => {
 };
 
 (async () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), files = [...html.matchAll(/(?:src|href)="([\w-]+\.(?:js|css))(\?v=\d+)?"/g)];
+  check("files share one version number", new Set(files.map(f => f[2])).size === 1 && files[0][2] ? [] : files.map(f => f[1] + f[2]));
+  const kept = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  check("files are all kept for no signal", files.map(f => f[1]).filter(f => !kept.includes(`"${f.replace(".js", "")}"`)));
+
   await new Promise(done => server.listen(0, done));
   const browser = await chromium.launch(), url = `http://localhost:${server.address().port}/`, errors = [];
   const phone = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true }), page = await phone.newPage();
@@ -89,6 +99,10 @@ const check = (name, problems) => {
   }
 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
+  updated = true;
+  await page.goto("about:blank");
+  await page.goto(url);
+  check("an update shows straight away", await page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue("--updated").trim() !== "yes" && "old styling was used"]));
   await phone.setOffline(true);
   await page.reload();
   await page.waitForSelector("#poster svg");

@@ -26,7 +26,7 @@ function drawFestival(f) {
   const r = seeded(f.seed ^ 0x51ab), c = { r }, { sky, hills, top, rest, dark, light } = f.colours, wide = 356, left = 22;
   const words = (text, y, h, max, fill, more) => block(text, { x: left, y, w: wide, h, max, maxLines: 1, font: FONTS.condensed, weight: 700, fill, ...more });
   // The running order: up to three headliners on their own lines, then rows that fill up like brickwork.
-  const heads = f.bands.length > 9 ? 3 : f.bands.length > 4 ? 2 : 1, room = 282;
+  const heads = f.bands.length > 9 ? 3 : f.bands.length > 4 ? 2 : 1, room = 276;
   const supports = f.bands.map(b => [b.support, "'Anton'"]).slice(0, Math.max(4, 14 - f.bands.length));
   const others = [...new Map([...f.bands.slice(heads).map(b => [b.name, `'${festivalFont(b)}'`]), ...supports])];
   const arrange = scale => {
@@ -48,7 +48,11 @@ function drawFestival(f) {
   while (tall(rows) > room && scale > 0.8) rows = arrange(scale -= 0.05);
   while (tall(rows) > room && rows.length > heads + 1) leftOut += rows.pop().items.length;
   const stretch = Math.min(1.2, room / tall(rows));
-  let y = 121 + (room - tall(rows) * stretch) / 2;
+  let y = 125 + (room - tall(rows) * stretch) / 2;
+  // Tall, curly lettering at the top is moved down to clear the ribbon.
+  const [topName, topFont] = rows[0].items[0];
+  pen.font = `400 100px ${topFont}`;
+  y += Math.max(0, 122 - (y + (rows[0].size * 1.12 + rows[0].gap) * stretch * 0.7 - pen.measureText(topName).actualBoundingBoxAscent * rows[0].size / 100));
   const lineup = rows.map((line, n) => {
     const step = (line.size * 1.12 + line.gap) * stretch, widths = line.items.map(([name, font]) => measure(name, { font }) * line.size);
     const total = widths.reduce((a, b) => a + b, 0), space = line.items.length > 1 ? Math.min(line.size * 1.5, (wide - total) / (line.items.length - 1)) : 0;
