@@ -36,6 +36,12 @@ function makeSongs(genre) {
   return [...songs];
 }
 
+// Picks something that hasn't come up in the last few bands.
+function fresh(list, recent) {
+  const left = list.filter(x => !recent.includes(x));
+  return pick(left.length ? left : list);
+}
+
 function makeBand(previousGenre) {
   const genre = pick(Object.keys(GENRES).filter(g => g !== previousGenre));
   let made = makeName(genre, true);
@@ -47,12 +53,23 @@ function makeBand(previousGenre) {
   if (Math.random() < 0.5) {
     do support = makeName(genre).name; while (support === name);
   }
-  const seed = Math.floor(Math.random() * 2 ** 31);
-  return {
-    id: `${Date.now()}-${seed}`, seed, genre, name, support, art: 3, songs: makeSongs(genre),
+  const lately = past.slice(0, 7), seen = key => lately.map(b => b[key]);
+  const plans = lately.filter(b => b.art >= 2).map(posterPlan);
+  const mix = (list, key) => fresh(Math.random() < 0.6 ? SCENES[genre][list] : GIG[list], seen(key));
+  const band = {
+    genre, name, support, art: 4, songs: makeSongs(genre),
+    layout: fresh(ALL_LAYOUTS, plans.map(p => p.layout)),
     album: fill(pick(albums), GENRES[genre], used),
-    venue: pick(GIG.venues), date: pick(GIG.dates), smallPrint: pick(GIG.smallPrint)
+    venue: mix("venues", "venue"), date: fresh(GIG.dates, seen("date")), smallPrint: mix("smallPrint", "smallPrint")
   };
+  // The seed decides the picture and colours, so try a few to avoid a picture from the last few posters.
+  for (let i = 0; i < 8; i++) {
+    band.seed = Math.floor(Math.random() * 2 ** 31);
+    if (!plans.some(p => p.plain === posterPlan(band).plain)) break;
+  }
+  band.id = `${Date.now()}-${band.seed}`;
+  band.story = makeStory(band);
+  return band;
 }
 
 let posterCount = 0;
@@ -71,9 +88,12 @@ let favourites = [];
 let past = []; // newest first
 let canSave = true;
 
+const isStory = s => s && ["start", "middle", "end"].every(k => typeof s[k] === "string") &&
+  Array.isArray(s.members) && s.members.every(m => Array.isArray(m) && m.every(x => typeof x === "string"));
 function isBand(b) {
   return b && typeof b.id === "string" && Number.isFinite(b.seed) && Object.hasOwn(GENRES, b.genre) &&
     ["name", "album", "venue", "date", "support", "smallPrint"].every(k => typeof b[k] === "string") &&
+    (b.layout === undefined || ALL_LAYOUTS.includes(b.layout)) && (b.story === undefined || isStory(b.story)) &&
     (b.songs === undefined || (Array.isArray(b.songs) && b.songs.every(s => typeof s === "string")));
 }
 function load(key) {
@@ -165,6 +185,59 @@ $("heart").addEventListener("click", () => {
   updateHeart();
   if (!canSave && !had) openFavourites(); // shows the "can't save" warning
 });
+
+/* ---------- Meet the band ---------- */
+$("open-story").addEventListener("click", () => {
+  const story = current.story || makeStory(current);
+  $("story-title").textContent = current.name;
+  $("story-start").textContent = story.start;
+  $("story-middle").textContent = story.middle;
+  $("story-end").textContent = story.end;
+  $("story-members").innerHTML = story.members.map(([name, plays]) => `<li><strong>${esc(name)}</strong> <span>${esc(plays)}</span></li>`).join("");
+  $("story").showModal();
+  $("story").scrollTop = 0;
+});
+$("close-story").addEventListener("click", () => $("story").close());
+
+/* ---------- Share ----------
+   The picture is made first and shared with a second tap, because phones only allow
+   sharing straight after a tap. */
+let shareFile = null, shareLink = "", shareTurn = 0;
+
+$("open-share").addEventListener("click", async () => {
+  const band = current, turn = ++shareTurn;
+  shareFile = null;
+  $("share-image").hidden = $("send-image").hidden = $("save-image").hidden = true;
+  $("share-status").hidden = false;
+  $("share-status").textContent = "Making the picture…";
+  $("share").showModal();
+  $("share").scrollTop = 0;
+  try {
+    const picture = await posterPicture(band);
+    if (turn !== shareTurn) return;
+    const fileName = (band.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "band") + ".png";
+    shareFile = new File([picture], fileName, { type: "image/png" });
+    URL.revokeObjectURL(shareLink);
+    shareLink = URL.createObjectURL(picture);
+    $("share-image").src = $("save-image").href = shareLink;
+    $("share-image").alt = `Gig poster for ${band.name}`;
+    $("save-image").download = fileName;
+    $("share-image").hidden = $("save-image").hidden = false;
+    $("send-image").hidden = !(navigator.canShare && navigator.canShare({ files: [shareFile] }));
+    $("share-status").textContent = "You can also press and hold the poster to save it.";
+  } catch {
+    if (turn === shareTurn) $("share-status").textContent = location.protocol === "file:"
+      ? "Sharing only works on the website, not from a copy opened as a file."
+      : "The picture couldn't be made. Check your connection, then close this and try again.";
+  }
+});
+$("send-image").addEventListener("click", () => {
+  navigator.share({ files: [shareFile] }).catch(e => {
+    if (e.name !== "AbortError") $("share-status").textContent = "Your phone wouldn't share it. Save the image instead.";
+  });
+});
+$("close-share").addEventListener("click", () => $("share").close());
+$("share").addEventListener("close", () => { shareTurn++; });
 
 $("open-favs").addEventListener("click", openFavourites);
 $("close-favs").addEventListener("click", () => $("favs").close());
