@@ -42,10 +42,11 @@ function fresh(list, recent) {
   return pick(left.length ? left : list);
 }
 
-function makeBand(previousGenre) {
-  const genre = pick(Object.keys(GENRES).filter(g => g !== previousGenre));
-  let made = makeName(genre, true);
-  for (let i = 0; i < 20 && past.some(p => p.name === made.name); i++) made = makeName(genre, true);
+// own = { name, genre } for a band somebody has named themselves.
+function makeBand(previousGenre, own = {}) {
+  const genre = own.genre || pick(Object.keys(GENRES).filter(g => g !== previousGenre));
+  let made = own.name ? { name: own.name, used: {} } : makeName(genre, true);
+  for (let i = 0; i < 20 && !own.name && past.some(p => p.name === made.name); i++) made = makeName(genre, true);
   const { name, used } = made;
   const albums = GENRES[genre].albums.filter(p =>
     [...p.matchAll(/\{=(\w+)\}/g)].every(m => m[1] in used));
@@ -57,7 +58,7 @@ function makeBand(previousGenre) {
   const plans = lately.filter(b => b.art >= 2).map(posterPlan);
   const mix = (list, key) => fresh(Math.random() < 0.6 ? SCENES[genre][list] : GIG[list], seen(key));
   const band = {
-    genre, name, support, art: 5, songs: makeSongs(genre),
+    genre, name, support, art: 6, songs: makeSongs(genre),
     layout: fresh(ALL_LAYOUTS, plans.map(p => p.layout)),
     album: fill(pick(albums), GENRES[genre], used),
     venue: mix("venues", "venue"), date: fresh(GIG.dates, seen("date")), smallPrint: mix("smallPrint", "smallPrint")
@@ -114,9 +115,10 @@ function save(key, bands) {
 
 /* ---------- Page ---------- */
 const $ = id => document.getElementById(id);
-let current;
+let current, onPoster; // the band chosen, and the band whose poster is up
 
 function show(band) {
+  stopTune();
   current = band;
   const [bg, ink, accent, onAccent, font] = themeFor(band);
   const root = document.documentElement.style;
@@ -125,18 +127,20 @@ function show(band) {
   root.setProperty("--accent", accent);
   root.setProperty("--on-accent", onAccent);
   root.setProperty("--font", font);
-  document.querySelector('meta[name="theme-color"]').content = bg;
-
   const label = GENRES[band.genre].label;
   const poster = $("poster");
   withFonts([band], () => {
-    if (current === band) poster.innerHTML = posterSVG(band);
+    if (current !== band) return;
+    if (onPoster !== band) pasteOver(); // the old poster stays up until the new one is ready
+    onPoster = band;
+    poster.innerHTML = posterSVG(band);
+    poster.classList.remove("slap");
+    void poster.offsetWidth; // restart the animation
+    poster.classList.add("slap");
   });
   poster.setAttribute("aria-label", `Gig poster for ${band.name}. Tap for another band.`);
-  poster.classList.remove("slap");
-  void poster.offsetWidth; // restart the animation
-  poster.classList.add("slap");
   $("genre").textContent = label;
+  $("play").setAttribute("aria-label", `Hear the band. ${label}`);
   $("announce").textContent = `${band.name}. ${label}. Debut album: ${band.album}. ${band.date}, ${band.venue}. Support: ${band.support}. ${band.smallPrint}`;
   updateHeart();
 }
@@ -146,19 +150,64 @@ function updateHeart() {
   $("fav-count").textContent = favourites.length;
 }
 
-const bandButton = b => `<button type="button" class="show" data-id="${esc(b.id)}">${posterSVG(b)}<span><strong>${esc(b.name)}</strong><em>${esc(b.album)}</em><small>${esc(GENRES[b.genre].label)}</small></span></button>`;
+/* ---------- The wall ----------
+   Each new poster goes up over the last few, which stay put underneath. */
+// Across, down (in poster widths) and tilt. The later ones only show on wide screens.
+const WALL = [[-0.09, -0.07, -5], [0.1, 0.08, 4], [0.09, -0.09, 6], [-0.1, 0.07, -3], [-1.04, 0.03, -3], [1.05, -0.04, 4], [-2.08, -0.05, 3], [2.09, 0.04, -3], [-3.1, 0.06, -4], [3.12, -0.03, 2]];
+let pasted = 0;
+const wallSpots = () => (innerWidth > 700 ? WALL.length : 4);
 
-function renderPast() {
-  withFonts(past, () => {
-    $("past-list").innerHTML = past.map(b => `<li>${bandButton(b)}</li>`).join("");
+function pasteOnWall(svg, move) {
+  const spot = pasted++ % wallSpots(), [x, y, turn] = WALL[spot], sheet = document.createElement("div");
+  $("wall").querySelector(`[data-spot="${spot}"]`)?.remove();
+  sheet.className = "sheet";
+  sheet.dataset.spot = spot;
+  sheet.append(svg);
+  $("wall").append(sheet);
+  if (move) void sheet.offsetWidth; // so it slides out from under the new poster
+  sheet.style.transform = `translate(${x * 100}%, ${y * 100}%) rotate(${turn}deg)`;
+}
+function pasteOver() {
+  const svg = $("poster").firstElementChild;
+  if (svg) pasteOnWall(svg, true);
+}
+// On opening the page, put the last few bands back up.
+function dressWall() {
+  const last = past.slice(1, 1 + wallSpots()).reverse();
+  withFonts(last, () => {
+    if (pasted) return; // somebody has already moved on
+    const holder = document.createElement("div");
+    last.forEach(b => { holder.innerHTML = posterSVG(b); pasteOnWall(holder.firstChild); });
+    pasted = 0;
   });
 }
 
+/* ---------- Favourites and past bands ---------- */
+// Posters in the lists are drawn as they scroll into view.
+const drawWhenSeen = window.IntersectionObserver ? new IntersectionObserver(seen => {
+  seen.filter(s => s.isIntersecting).forEach(({ target }) => { drawWhenSeen.unobserve(target); drawThumb(target); });
+}, { rootMargin: "300px" }) : { observe: drawThumb };
+function drawThumb(slot) {
+  const band = [...favourites, ...past].find(b => b.id === slot.dataset.id);
+  if (band) withFonts([band], () => { slot.querySelector("div").innerHTML = posterSVG(band); });
+}
+const bandButton = b => `<button type="button" class="show" data-id="${esc(b.id)}"><div></div><strong>${esc(b.name)}</strong><span class="sr-only">, ${esc(GENRES[b.genre].label)}</span></button>`;
+function renderBands(list, html) {
+  list.innerHTML = html;
+  list.querySelectorAll(".show").forEach(slot => drawWhenSeen.observe(slot));
+}
+const renderPast = () => renderBands($("past-list"), past.map(b => `<li>${bandButton(b)}</li>`).join(""));
+
+const FESTIVAL_NEEDS = 3;
 function renderFavourites() {
+  const short = FESTIVAL_NEEDS - favourites.length;
   $("fav-warning").hidden = canSave;
   $("fav-empty").hidden = favourites.length > 0;
-  $("fav-list").innerHTML = favourites.map(f => `<li>${bandButton(f)}
-    <button type="button" class="remove" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join("");
+  $("open-festival").hidden = short > 0;
+  $("festival-hint").hidden = short <= 0 || !favourites.length;
+  $("festival-hint").textContent = `Add ${short} more to make a festival poster.`;
+  renderBands($("fav-list"), favourites.map(f => `<li>${bandButton(f)}
+    <button type="button" class="remove" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join(""));
 }
 
 function openFavourites() {
@@ -167,14 +216,14 @@ function openFavourites() {
   $("favs").scrollTop = 0;
 }
 
-function nextBand() {
-  const band = makeBand(current && current.genre);
+function nextBand(own) {
+  const band = makeBand(current && current.genre, own);
   past = [band, ...past].slice(0, PAST_LIMIT);
   save(PAST_STORE, past);
   show(band);
 }
-$("next").addEventListener("click", nextBand);
-$("poster").addEventListener("click", nextBand);
+$("next").addEventListener("click", () => nextBand());
+$("poster").addEventListener("click", () => nextBand());
 
 $("heart").addEventListener("click", () => {
   const had = favourites.some(f => f.id === current.id);
@@ -184,6 +233,44 @@ $("heart").addEventListener("click", () => {
   if (!canSave && !had) openFavourites(); // shows the "can't save" warning
 });
 
+/* ---------- Name your own ---------- */
+// Tidies up a typed name: no hidden characters or half an emoji, single spaces, 40 letters.
+const cleanName = text => [...text.replace(/[\p{Cc}\p{Cs}\p{Co}\p{Cn}\u200b\u2028-\u202e\u2060-\u2069\ufeff]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 40).join("").trim();
+$("own-genres").innerHTML = [["", "Surprise me"], ...Object.entries(GENRES).map(([key, g]) => [key, g.label])]
+  .map(([key, label], i) => `<label><input type="radio" name="genre" value="${key}"${i ? "" : " checked"}><span>${esc(label)}</span></label>`).join("");
+$("open-own").addEventListener("click", () => {
+  $("own-error").textContent = "";
+  $("own").showModal();
+  $("own").scrollTop = 0;
+  $("own-name").focus();
+  $("own-name").select();
+});
+$("own-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = cleanName($("own-name").value);
+  if (!name || !measure(name, { font: "sans-serif" })) {
+    $("own-error").textContent = "Type a band name first.";
+    $("own-name").focus();
+    return;
+  }
+  $("own").close();
+  nextBand({ name, genre: new FormData(e.target).get("genre") });
+  $("next").focus({ preventScroll: true });
+});
+
+/* ---------- Hear the band ---------- */
+$("play").addEventListener("click", () => {
+  const button = $("play");
+  if (button.getAttribute("aria-pressed") === "true") return stopTune();
+  button.setAttribute("aria-pressed", "true");
+  try {
+    startTune(current, () => button.setAttribute("aria-pressed", "false"));
+  } catch {
+    button.setAttribute("aria-pressed", "false"); // this browser can't make sound
+  }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopTune(); });
+
 /* ---------- Meet the band ---------- */
 $("open-story").addEventListener("click", () => {
   $("story-title").textContent = current.name;
@@ -191,7 +278,6 @@ $("open-story").addEventListener("click", () => {
   $("story").showModal();
   $("story").scrollTop = 0;
 });
-$("close-story").addEventListener("click", () => $("story").close());
 $("story-page").addEventListener("click", e => {
   const button = e.target.closest(".buy");
   if (!button) return;
@@ -204,8 +290,9 @@ $("story-page").addEventListener("click", e => {
    sharing straight after a tap. */
 let shareFile = null, shareLink = "", shareTurn = 0;
 
-$("open-share").addEventListener("click", async () => {
-  const band = current, turn = ++shareTurn;
+$("open-share").addEventListener("click", () => sharePoster(current.name, () => posterPicture(current)));
+async function sharePoster(name, draw) {
+  const turn = ++shareTurn;
   shareFile = null;
   $("share-image").hidden = $("send-image").hidden = $("save-image").hidden = true;
   $("share-status").hidden = false;
@@ -213,14 +300,14 @@ $("open-share").addEventListener("click", async () => {
   $("share").showModal();
   $("share").scrollTop = 0;
   try {
-    const picture = await posterPicture(band);
+    const picture = await draw();
     if (turn !== shareTurn) return;
-    const fileName = (band.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "band") + ".png";
+    const fileName = (name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "band") + ".png";
     shareFile = new File([picture], fileName, { type: "image/png" });
     URL.revokeObjectURL(shareLink);
     shareLink = URL.createObjectURL(picture);
     $("share-image").src = $("save-image").href = shareLink;
-    $("share-image").alt = `Gig poster for ${band.name}`;
+    $("share-image").alt = `Poster for ${name}`;
     $("save-image").download = fileName;
     $("share-image").hidden = $("save-image").hidden = false;
     $("send-image").hidden = !(navigator.canShare && navigator.canShare({ files: [shareFile] }));
@@ -230,17 +317,34 @@ $("open-share").addEventListener("click", async () => {
       ? "Sharing only works on the website, not from a copy opened as a file."
       : "The picture couldn't be made. Check your connection, then close this and try again.";
   }
-});
+}
 $("send-image").addEventListener("click", () => {
   navigator.share({ files: [shareFile] }).catch(e => {
     if (e.name !== "AbortError") $("share-status").textContent = "Your phone wouldn't share it. Save the image instead.";
   });
 });
-$("close-share").addEventListener("click", () => $("share").close());
 $("share").addEventListener("close", () => { shareTurn++; });
 
+/* ---------- Festival ---------- */
+let festival;
+function newFestival() {
+  let next;
+  do next = makeFestival(favourites); while (festival && next.name === festival.name);
+  festival = next;
+  $("festival-title").textContent = festival.name;
+  $("festival-poster").setAttribute("aria-label", `${festival.name}, ${festival.place}. ${festival.bands.map(b => b.name).join(", ")}`);
+  withFontNames(festivalFonts(festival), () => { if (festival === next) $("festival-poster").innerHTML = festivalSVG(next); });
+}
+$("open-festival").addEventListener("click", () => {
+  newFestival();
+  $("festival").showModal();
+  $("festival").scrollTop = 0;
+});
+$("festival-again").addEventListener("click", newFestival);
+$("festival-share").addEventListener("click", () => sharePoster(festival.name, () => sheetPicture(festivalSVG(festival))));
+
 $("open-favs").addEventListener("click", openFavourites);
-$("close-favs").addEventListener("click", () => $("favs").close());
+document.querySelectorAll(".close").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
 
 $("fav-list").addEventListener("click", e => {
   const button = e.target.closest("button");
@@ -252,7 +356,7 @@ $("fav-list").addEventListener("click", e => {
     renderFavourites();
     updateHeart();
     const left = document.querySelectorAll(".remove");
-    (left[Math.min(index, left.length - 1)] || $("close-favs")).focus();
+    (left[Math.min(index, left.length - 1)] || $("favs").querySelector(".close")).focus();
   } else {
     $("favs").close();
     show(favourites[index]);
@@ -264,13 +368,12 @@ $("open-past").addEventListener("click", () => {
   $("past").showModal();
   $("past").scrollTop = 0;
 });
-$("close-past").addEventListener("click", () => $("past").close());
 $("clear-past").addEventListener("click", () => {
   past = [current]; // the band on screen stays
   save(PAST_STORE, past);
   renderPast();
   $("past").scrollTop = 0;
-  $("close-past").focus();
+  $("past").querySelector(".close").focus();
 });
 $("past-list").addEventListener("click", e => {
   const button = e.target.closest("button");
@@ -296,3 +399,7 @@ favourites = load(STORE);
 past = load(PAST_STORE);
 if (favourites.length) save(STORE, favourites); // keeps any story parts that were just added
 nextBand();
+setTimeout(dressWall, 50); // the new poster comes first
+
+// Lets the page open without signal once it's been visited.
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

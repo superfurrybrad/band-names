@@ -45,8 +45,9 @@ function loadFont(name) {
 
 // Lettering is measured, so fonts must arrive before drawing. Draws straight away if
 // they're here already, or after 1.5s with stand-in fonts and again when they turn up.
-function withFonts(bands, draw) {
-  const needed = [...new Set(bands.filter(b => b.art >= 2).flatMap(b => posterFonts(b)))].filter(f => !readyFonts.has(f));
+const withFonts = (bands, draw) => withFontNames(bands.filter(b => b.art >= 2).flatMap(b => posterFonts(b)), draw);
+function withFontNames(names, draw) {
+  const needed = [...new Set(names)].filter(f => !readyFonts.has(f));
   if (!needed.length) return draw();
   const timer = setTimeout(draw, 1500);
   Promise.all(needed.map(loadFont)).then(() => { clearTimeout(timer); draw(); });
@@ -122,10 +123,13 @@ function packFont(name) {
   })).catch(e => { delete packedFonts[name]; throw e; });
 }
 
-async function posterPicture(band, width = 1200) {
+async function posterPicture(band, width) {
   await new Promise(done => withFonts([band], done));
+  return sheetPicture(posterSVG(band), width);
+}
+async function sheetPicture(drawing, width = 1200) {
   const holder = document.createElement("div");
-  holder.innerHTML = posterSVG(band);
+  holder.innerHTML = drawing;
   const svg = holder.firstChild, height = width * 1.5;
   svg.setAttribute("width", width);
   svg.setAttribute("height", height);
@@ -144,7 +148,8 @@ async function posterPicture(band, width = 1200) {
   // iPhones can miss the fonts on the first go, so draw once, wait, then draw properly.
   paint.drawImage(image, 0, 0, width, height);
   await new Promise(done => setTimeout(done, 300));
-  paint.clearRect(0, 0, width, height);
+  paint.fillStyle = "#1f5c4a"; // the wall, behind any torn corners
+  paint.fillRect(0, 0, width, height);
   paint.drawImage(image, 0, 0, width, height);
   return new Promise((done, fail) => canvas.toBlob(b => (b ? done(b) : fail(new Error("picture"))), "image/png"));
 }

@@ -1,0 +1,101 @@
+"use strict";
+/* Checks the page in a real browser. Needs Node and Playwright: node tests/check.js
+   Most important check: bands saved by older versions must keep the same poster.
+   saved-bands.json holds bands from each version and what their posters should be, so never
+   update what it expects to make a failure go away. Add new bands when "art" goes up in app.js. */
+const { chromium } = require("playwright");
+const fs = require("fs"), http = require("http"), path = require("path");
+const root = path.join(__dirname, ".."), saved = JSON.parse(fs.readFileSync(path.join(__dirname, "saved-bands.json"), "utf8"));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((req, res) => {
+  const file = path.join(root, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
+  if (!file.startsWith(root) || !fs.existsSync(file)) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": types[path.extname(file)] || "text/plain" }).end(fs.readFileSync(file));
+});
+
+let failed = 0;
+const check = (name, problems) => {
+  const list = [].concat(problems).filter(Boolean);
+  if (list.length) failed++;
+  console.log(list.length ? "FAIL" : "ok  ", name, list.length ? `(${list.length}) ${JSON.stringify(list.slice(0, 3))}` : "");
+};
+
+(async () => {
+  await new Promise(done => server.listen(0, done));
+  const browser = await chromium.launch(), url = `http://localhost:${server.address().port}/`, errors = [];
+  const phone = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true }), page = await phone.newPage();
+  page.setDefaultTimeout(8000);
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => m.type() === "error" && errors.push(m.text()));
+  await page.goto(url);
+  await page.waitForSelector("#poster svg");
+  await page.evaluate(() => Promise.all(Object.keys(POSTER_FONTS).map(loadFont)));
+
+  check("saved bands keep their posters", await page.evaluate(list => list.filter(({ band, expect }) => {
+    if (!isBand(band) || /NaN|undefined/.test(posterSVG(band))) return true;
+    if (!band.art) return themeFor(band).join() !== expect.theme;
+    const q = posterPlan(band), now = { layout: q.layout, font: q.font, colours: q.p.bg + q.p.a, picture: JSON.stringify(q.icon), fonts: posterFonts(band).join() };
+    return JSON.stringify(now) !== JSON.stringify(expect);
+  }).map(x => `${x.band.name} (art ${x.band.art})`), saved));
+
+  check("every genre and layout draws", await page.evaluate(() => {
+    const bad = [];
+    for (const genre in GENRES) for (const layout of ALL_LAYOUTS) for (const name of [undefined, "<b>&\"'", "constructor", "🦆"]) {
+      const band = { ...makeBand("", { genre, name }), layout }, svg = posterSVG(band);
+      const parsed = new DOMParser().parseFromString(svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'), "image/svg+xml");
+      const missing = [...svg.matchAll(/url\(#([^)]+)\)/g)].some(m => !parsed.getElementById(m[1]));
+      if (!isBand(band) || missing || parsed.querySelector("parsererror, b") || /NaN|undefined|Infinity/.test(svg)) bad.push(`${genre} ${layout} ${name}`);
+    }
+    return bad;
+  }));
+
+  check("200 bands have no unfinished jokes", await page.evaluate(() => {
+    const bad = [];
+    for (let i = 0; i < 200; i++) {
+      nextBand();
+      const text = JSON.stringify(current) + storyPage(current);
+      if (/undefined|null|NaN|\{=?\w+\}/.test(text) || !isBand(current)) bad.push(current.name);
+    }
+    return bad;
+  }));
+
+  check("festival posters draw", await page.evaluate(() => Array.from({ length: 60 }, (_, i) => festivalSVG(makeFestival(past.slice(i, i + 1 + i % 40), i))).filter(s => /NaN|undefined|Infinity/.test(s))));
+
+  check("every genre plays, then stops", await page.evaluate(async () => {
+    const bad = [];
+    for (const genre in TUNES) {
+      const ctx = new OfflineAudioContext(1, 22050 * 17, 22050), [length] = playTune(ctx, ctx.destination, { genre, seed: 7 });
+      const wave = (await ctx.startRendering()).getChannelData(0), end = Math.ceil((length + 0.2) * 22050);
+      if (length > 16 || !wave.some(v => Math.abs(v) > 0.1) || wave.some(v => !(Math.abs(v) < 9)) || wave.slice(end).some(v => Math.abs(v) > 0.02)) bad.push(genre);
+    }
+    return bad;
+  }));
+
+  await page.tap("#open-own");
+  await page.fill("#own-name", "  Gary's   Regret ");
+  await page.tap("#own-form [type=submit]");
+  await page.tap("#heart");
+  const before = await page.evaluate(() => posterSVG(current).replace(/\bp\d+(?=[a-z])/g, ""));
+  await page.reload();
+  await page.waitForSelector("#poster svg");
+  check("a band you name survives a reload", await page.evaluate(async before => {
+    await Promise.all(Object.keys(POSTER_FONTS).map(loadFont));
+    return [favourites.length === 1 && favourites[0].name === "Gary's Regret" && posterSVG(favourites[0]).replace(/\bp\d+(?=[a-z])/g, "") === before ? "" : "changed"];
+  }, before));
+
+  for (const [width, height] of [[320, 568], [390, 664], [844, 390], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    check(`fits ${width} x ${height}`, await page.evaluate(() => [document.documentElement.scrollWidth > innerWidth && "wide", document.documentElement.scrollHeight > innerHeight && "tall", document.getElementById("next").getBoundingClientRect().bottom > innerHeight && "button hidden"]));
+  }
+
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
+  await phone.setOffline(true);
+  await page.reload();
+  await page.waitForSelector("#poster svg");
+  check("opens without signal", await page.evaluate(() => (favourites.length === 1 ? [] : ["favourites lost"])));
+  check("no errors", errors);
+  await browser.close();
+  server.close();
+  console.log(failed ? `\n${failed} failed` : "\nAll good");
+  process.exitCode = failed ? 1 : 0;
+})().catch(e => { console.error(e); process.exit(1); });

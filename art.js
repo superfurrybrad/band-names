@@ -90,7 +90,7 @@ for (const [icon, [words]] of Object.entries(ART)) for (const w of words.split("
 function artFor(text) {
   const words = text.toLowerCase().split(/[^a-zà-ÿ'-]+/).map(w => w.replace(/'s$|'$/, ""));
   const find = mark => words.flatMap(w => {
-    const icon = [w, w.replace(/s$/, ""), w.replace(/es$/, "")].map(v => ART_WORDS[mark + v]).find(Boolean);
+    const icon = [w, w.replace(/s$/, ""), w.replace(/es$/, "")].filter(v => Object.hasOwn(ART_WORDS, mark + v)).map(v => ART_WORDS[mark + v])[0];
     return icon ? [icon] : [];
   });
   return [...find(""), ...find("~")];

@@ -118,10 +118,24 @@ function merchArt(b, plan, look) {
   return smallPicture(at(50, 50, 0.42, drawArt(ART[look] ? look : "ham", p, 16, p.l) + drawArt(ART[look] ? look : "ham", p, 6)));
 }
 
+// The band photo: everyone in the band as a dressed-up illustration.
+function bandPhoto(b, plan, members) {
+  const kit = KITS[b.genre], { p } = plan, r = seeded(b.seed ^ 0x3c9), size = 400 / members.length, icons = [...kit.icons], rides = new Set();
+  const line = members.map((_, i) => {
+    const icon = i ? icons.splice(Math.floor(r() * icons.length), 1)[0] : plan.plain;
+    let dressed;
+    for (let tries = 0; tries < 6 && (!dressed || rides.has(dressed.ride)); tries++) dressed = makeCombo({ ...b, art: 5, seed: Math.floor(r() * 2 ** 31) }, icon, [], kit.icons);
+    if (dressed.ride) rides.add(dressed.ride);
+    const s = Math.min(0.72, size / 214);
+    return at(size * (i + 0.5), 344 - 103 * s + (i % 2 ? 0 : 6), s, drawArt(dressed, p, 16, p.l) + drawArt(dressed, p, 6), r() * 8 - 4);
+  }).join("");
+  return `<svg class="photo" viewBox="0 170 400 190" aria-hidden="true">${kit.bg({ ...plan, r, id: "photo", layout: "hero" })}${rect(0, 322, 400, 40, p.k)}${line}</svg>`;
+}
+
 /* ---------- The page ---------- */
 function storyPage(band) {
   const story = withStory(band).story, plan = posterPlan(band), para = text => `<p>${esc(text)}</p>`;
-  return para(story.start) +
+  return bandPhoto(band, plan, story.members) + para(story.start) +
     `<ul class="members" aria-label="Band members">${story.members.map(([name, plays, now]) => `<li><strong>${esc(name)}</strong> <span>${esc(plays)}</span>${now ? ` <small>${esc(now)}</small>` : ""}</li>`).join("")}</ul>` +
     para(story.middle) + story.more.map(para).join("") +
     `<dl>${story.facts.map(([heading, text]) => `<div><dt>${esc(heading)}</dt><dd>${esc(text)}</dd></div>`).join("")}</dl>` +

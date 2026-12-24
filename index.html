@@ -3,77 +3,117 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0c0b0e">
+  <meta name="theme-color" content="#123a30">
   <meta name="description" content="Stupid fake bands, each with a genre, a debut album and a gig poster.">
   <title>Stupid Band Names</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Stupid Bands">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <h1>Stupid Band Names</h1>
     <nav>
-      <button id="open-past" type="button">Past bands</button>
+      <button id="open-past" type="button">Past</button>
       <button id="open-favs" type="button">Favourites <span id="fav-count">0</span></button>
     </nav>
   </header>
 
   <main>
+    <p class="warning" aria-hidden="true">Bill posters will be prosecuted</p>
+    <div id="wall" aria-hidden="true"></div>
     <button id="poster" type="button"></button>
-    <div id="caption">
-      <span id="genre" aria-hidden="true"></span>
-      <button id="open-story" type="button">Meet the band</button>
-    </div>
     <p id="announce" class="sr-only" aria-live="polite"></p>
   </main>
 
   <footer>
-    <button id="next" type="button">Next band</button>
-    <button id="open-share" type="button" aria-label="Share this poster">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg>
-    </button>
-    <button id="heart" type="button" aria-pressed="false" aria-label="Add to favourites">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>
-    </button>
+    <div id="caption">
+      <button id="play" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M6 3.5v17l14-8.5z"/><path class="halt" d="M5 5h14v14H5z"/></svg>
+        <span id="genre"></span>
+      </button>
+      <button id="open-story" type="button">Meet the band</button>
+      <button id="open-share" type="button">Share</button>
+    </div>
+    <div id="actions">
+      <button id="heart" type="button" aria-pressed="false" aria-label="Add to favourites">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.5-10 13z"/></svg>
+      </button>
+      <button id="next" type="button">Next band</button>
+      <button id="open-own" type="button">Name your own</button>
+    </div>
   </footer>
 
-  <dialog id="favs" aria-labelledby="favs-title">
-    <div class="favs-head">
+  <dialog id="favs" class="hoarding" aria-labelledby="favs-title">
+    <div class="head">
       <h2 id="favs-title">Favourites</h2>
-      <button id="close-favs" type="button">Close</button>
+      <button class="close" type="button">Close</button>
     </div>
     <p id="fav-warning" role="alert" hidden>This browser isn't letting the page save, so favourites and past bands will vanish when you close it. Private browsing can cause this.</p>
     <p id="fav-empty">No favourites yet. Tap the heart when a band deserves it.</p>
+    <button id="open-festival" class="paper" type="button">Make a festival poster</button>
+    <p id="festival-hint"></p>
     <ul id="fav-list" class="bands"></ul>
   </dialog>
 
-  <dialog id="past" aria-labelledby="past-title">
-    <div class="favs-head">
+  <dialog id="past" class="hoarding" aria-labelledby="past-title">
+    <div class="head">
       <h2 id="past-title">Past bands</h2>
-      <button id="close-past" type="button">Close</button>
+      <button class="close" type="button">Close</button>
     </div>
-    <p id="past-note">The last 100 bands you've seen, newest first. Tap one to bring it back.</p>
-    <ul id="past-list" class="bands"></ul>
+    <p>The last 100 bands you've seen, newest first. Tap one to bring it back.</p>
+    <ul id="past-list" class="bands small"></ul>
     <button id="clear-past" type="button">Clear past bands</button>
   </dialog>
 
+  <dialog id="own" class="hoarding" aria-labelledby="own-title">
+    <div class="head">
+      <h2 id="own-title">Name your own</h2>
+      <button class="close" type="button">Close</button>
+    </div>
+    <form id="own-form" novalidate>
+      <label for="own-name">Band name</label>
+      <input id="own-name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-describedby="own-error">
+      <p id="own-error" role="alert"></p>
+      <fieldset>
+        <legend>What do they play?</legend>
+        <div id="own-genres"></div>
+      </fieldset>
+      <button class="paper" type="submit">Make their poster</button>
+    </form>
+  </dialog>
+
+  <dialog id="festival" class="hoarding" aria-labelledby="festival-title">
+    <div class="head">
+      <h2 id="festival-title">Festival</h2>
+      <button class="close" type="button">Close</button>
+    </div>
+    <div id="festival-poster" role="img"></div>
+    <div class="pair">
+      <button id="festival-again" class="paper" type="button">Shuffle the line-up</button>
+      <button id="festival-share" class="paper plain" type="button">Share or save</button>
+    </div>
+  </dialog>
+
   <dialog id="story" aria-labelledby="story-title">
-    <div class="favs-head">
+    <div class="head">
       <h2 id="story-title"></h2>
-      <button id="close-story" type="button">Close</button>
+      <button class="close" type="button">Close</button>
     </div>
     <div id="story-page"></div>
   </dialog>
 
-  <dialog id="share" aria-labelledby="share-title">
-    <div class="favs-head">
+  <dialog id="share" class="hoarding" aria-labelledby="share-title">
+    <div class="head">
       <h2 id="share-title">Share poster</h2>
-      <button id="close-share" type="button">Close</button>
+      <button class="close" type="button">Close</button>
     </div>
     <img id="share-image" alt="" hidden>
-    <div id="share-buttons">
-      <button id="send-image" type="button" hidden>Share</button>
-      <a id="save-image" hidden>Save image</a>
+    <div class="pair">
+      <button id="send-image" class="paper" type="button" hidden>Share</button>
+      <a id="save-image" class="paper plain" hidden>Save image</a>
     </div>
     <p id="share-status" role="status"></p>
   </dialog>
@@ -86,7 +126,10 @@
   <script src="poster-tools.js"></script>
   <script src="posters-classic.js"></script>
   <script src="posters.js"></script>
+  <script src="posters-more.js"></script>
+  <script src="festival.js"></script>
   <script src="bandpage.js"></script>
+  <script src="music.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

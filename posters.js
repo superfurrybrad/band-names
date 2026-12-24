@@ -657,7 +657,7 @@ const ALL_LAYOUTS = [...Object.keys(LAYOUTS), ...Object.keys(OBJECTS)];
 // Everything about a poster that's decided by the band's seed.
 function posterPlan(b) {
   const r = seeded(b.seed), kit = KITS[b.genre];
-  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), drawn = pick(b.art === 2 ? Object.keys(LAYOUTS) : ALL_LAYOUTS, r), layout = b.layout || drawn, style = r();
+  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), drawn = pick(b.art === 2 ? Object.keys(LAYOUTS) : b.art >= 6 ? ALL_LAYOUTS : OLDER_LAYOUTS, r), layout = b.layout || drawn, style = r();
   const found = [...new Set([...artFor(b.name), ...artFor(b.album)])];
   const icon = found[0] || pick(kit.icons, r);
   const extra = found[1] || pick(kit.icons.filter(i => i !== icon), r);
@@ -671,11 +671,16 @@ function posterFonts(b) {
   const fonts = [font];
   if (layout === "setlist" || layout === "cassette") fonts.push("Permanent Marker");
   if (layout === "bill" || layout === "sideways") fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
+  if (layout === "misprint") fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
   if (b.genre === "punk") fonts.push("Anton", "Permanent Marker"); // cut-out letters use both
+  const wear = wearFor(b, layout);
+  if (layout === "missing" || wear.sticker) fonts.push("Anton");
+  if (wear.scribble) fonts.push("Permanent Marker");
   return [...new Set(fonts)];
 }
 
-function drawPoster(b, id) {
+const drawPoster = (b, id) => addWear(b, posterPlan(b).layout, id, drawSheet(b, id));
+function drawSheet(b, id) {
   const c = { ...posterPlan(b), id }, kit = KITS[b.genre], { p } = c;
   if (OBJECTS[c.layout]) return OBJECTS[c.layout](c, kit);
   const anchor = b.genre === "jazz" ? c.align : "middle";
