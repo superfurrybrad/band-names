@@ -40,6 +40,30 @@ const BODY = {
   pasta: { eyes: [0, 28, 16], arms: [-86, 86, 16], feet: [82, 22] }, mic: { eyes: [-30, -46, 13] }, guitar: { arms: [-50, 50, 50], feet: [92, 22] },
   car: { feet: null }, trousers: {}, syringe: { arms: [-24, 24, 10] }, carrot: {}, banana: {}
 };
+// Drawings with lines or lumps where the face goes. drop = parts to leave out (by how they start),
+// add = tidier details to draw instead, eyes = where the face sits now.
+const FACE_ROOM = {
+  egg: { drop: ["l o"], add: "", eyes: [0, -10, 18] },
+  taco: { drop: ["-"], add: "- M-76 34l8 6M66 38l8-8M-54-2l8-6", eyes: [0, 12, 22] },
+  turnip: { drop: ["-"], add: "- M-7 80h12" },
+  teapot: { drop: ["l"], add: "", eyes: [0, 4, 22] },
+  bin: { drop: ["-"], add: "- M-44-34L-38 66M44-34L38 66", eyes: [0, -4, 22] },
+  sandwich: { drop: ["-"], add: "- M-58-10l10-6M48-16l10 6", eyes: [0, -24, 17] },
+  biscuit: { drop: ["b", "-"], add: "b o -56 -38 13 12|b o -4 -66 12 10|b o 54 -40 12 11|b o 64 22 11 13|b o -62 24 11 12|b o -30 60 13 11|b o 30 60 12 11", eyes: [0, -10, 24] },
+  calculator: { drop: ["-"], add: "", eyes: [0, -60, 13] },
+  toaster: { drop: ["-", "c"], add: "- M-60 50H60", eyes: [0, -4, 24] },
+  floppy: { drop: ["-"], add: "", eyes: [0, 34, 21] },
+  shell: { drop: ["-"], add: "- M0-34V-66M-26-28L-38-50M26-28L38-50M-54-2L-70-20M54-2L70-20", eyes: [0, 8, 24] },
+  drum: { drop: ["-"], add: "", eyes: [0, 20, 22] },
+  candle: { drop: [], add: "", eyes: [0, 38, 11] },
+  radiator: { drop: [], add: "a M-46-36H46V38H-46z", eyes: [0, -8, 21] },
+  loaf: { drop: ["-"], add: "", eyes: [0, -10, 26] },
+  bottle: { drop: [], add: "", eyes: [0, -24, 15] },
+  aubergine: { drop: ["l"], add: "", eyes: [-14, 26, 21] },
+  cake: { drop: ["-"], add: "- M-48 12L-54 40M48 12L54 40", eyes: [0, 8, 19] },
+  pasta: { drop: ["-"], add: "- M-50-4C-50-40-20-40-20-6M6-30C30-56 60-30 48-4", eyes: [0, 22, 21] },
+  mic: { drop: ["-"], add: "- M-46-86L-38-78M-6-80L-14-72M-70-42L-60-46M8-60L-2-58M-52-14L-46-22", eyes: [-30, -54, 17] }
+};
 const RIDES = {
   bus: [0, -70, 0.6], car: [6, -50, 0.6], tortoise: [0, -36, 0.6], snail: [16, -56, 0.55], dolphin: [-8, -54, 0.5], bin: [0, -70, 0.6], suitcase: [0, -70, 0.6],
   cake: [0, -72, 0.5], drum: [0, -44, 0.55], trolley: [6, -8, 0.7, 1], pram: [30, 22, 0.6, 1], shoe: [-64, -22, 0.55, 1], taco: [0, 0, 0.7, 1], pasta: [0, 4, 0.7, 1],
@@ -98,7 +122,7 @@ function makeCombo(b, icon, found, pool) {
   const other = found.find(i => i !== icon);
   const dress = name => {
     const has = BODY[name] || {}, style = r();
-    return { base: name, hat: has.top && style < 0.75 ? pick(g.hats, r) : null, glasses: has.eyes && style > 0.4 ? pick(g.glasses, r) : null, mood: r() < 0.7 ? g.mood : pick(Object.keys(MOODS), r) };
+    return { base: name, clear: b.art >= 5, hat: has.top && style < 0.75 ? pick(g.hats, r) : null, glasses: has.eyes && style > 0.4 ? pick(g.glasses, r) : null, mood: r() < 0.7 ? g.mood : pick(Object.keys(MOODS), r) };
   };
   // Two pictures from the words themselves make the best joke, so use those where one can carry the other.
   if (RIDES[icon] && r() < 0.8) return { ...dress(other || pick(pool.filter(i => i !== icon && !RIDES[i] && BODY[i]), r)), ride: icon };
@@ -113,7 +137,7 @@ const placed = (x, y, s, turn, draw, outline) => `<g transform="translate(${+x.t
 
 // Returns [svg, edges] for a dressed-up illustration.
 function drawSubject(m, c, outline, solid) {
-  const body = BODY[m.base] || {}, parts = (d, o = outline) => drawParts(d, c, o, solid);
+  const room = m.clear && FACE_ROOM[m.base], body = { ...BODY[m.base], ...(room?.eyes && { eyes: room.eyes }) }, parts = (d, o = outline) => drawParts(d, c, o, solid);
   let box = BOX[m.base], behind = "", front = "";
   const limb = d => `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="${solid || (outline ? c.k : c.a)}" stroke-width="${(11 + outline).toFixed(1)}"/>${solid || !outline ? "" : `<path d="${d}" stroke="${c.a}" stroke-width="${Math.max(4, 11 - outline).toFixed(1)}"/>`}</g>`;
   if (m.limbs && body.feet) {
@@ -147,7 +171,8 @@ function drawSubject(m, c, outline, solid) {
     front += placed(x, y, s, turn, paired(HATS[m.hat]), outline);
     box = grow(box, x - 60 * s, y - 72 * s, x + 60 * s, y);
   }
-  return [behind + parts(ART[m.base][1]) + front, box];
+  const drawing = room ? [...ART[m.base][1].split("|").filter(part => !room.drop.some(d => part.startsWith(d))), ...(room.add ? [room.add] : [])].join("|") : ART[m.base][1];
+  return [behind + parts(drawing) + front, box];
 }
 
 function drawCombo(m, c, outline, solid) {

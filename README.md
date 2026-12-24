@@ -10,7 +10,8 @@ Open `index.html` in a browser. There is nothing to install or build.
 ## Files
 
 - `data.js`: band names, albums and gig details
-- `stories.js`: each genre's own venues, small print and band stories
+- `stories.js`: the jokes behind each genre's gigs, band stories, records and merch
+- `bandpage.js`: puts together the Meet the band page
 - `art.js`: the illustrations, and the words that trigger each one
 - `art-combos.js`: hats, glasses, faces and vehicles that turn illustrations into combined pictures
 - `posters.js`: colours, fonts and layouts for each genre

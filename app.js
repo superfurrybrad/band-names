@@ -49,15 +49,15 @@ function makeBand(previousGenre) {
   const { name, used } = made;
   const albums = GENRES[genre].albums.filter(p =>
     [...p.matchAll(/\{=(\w+)\}/g)].every(m => m[1] in used));
-  let support = pick(GIG.supports);
-  if (Math.random() < 0.5) {
+  let support = fresh(Math.random() < 0.5 ? SCENES[genre].supports : GIG.supports, past.slice(0, 40).map(b => b.support));
+  if (Math.random() < 0.4) {
     do support = makeName(genre).name; while (support === name);
   }
   const lately = past.slice(0, 7), seen = key => lately.map(b => b[key]);
   const plans = lately.filter(b => b.art >= 2).map(posterPlan);
   const mix = (list, key) => fresh(Math.random() < 0.6 ? SCENES[genre][list] : GIG[list], seen(key));
   const band = {
-    genre, name, support, art: 4, songs: makeSongs(genre),
+    genre, name, support, art: 5, songs: makeSongs(genre),
     layout: fresh(ALL_LAYOUTS, plans.map(p => p.layout)),
     album: fill(pick(albums), GENRES[genre], used),
     venue: mix("venues", "venue"), date: fresh(GIG.dates, seen("date")), smallPrint: mix("smallPrint", "smallPrint")
@@ -68,7 +68,7 @@ function makeBand(previousGenre) {
     if (!plans.some(p => p.plain === posterPlan(band).plain)) break;
   }
   band.id = `${Date.now()}-${band.seed}`;
-  band.story = makeStory(band);
+  band.story = makeStory(band, past.slice(0, 40).map(b => JSON.stringify(b.story)));
   return band;
 }
 
@@ -88,8 +88,6 @@ let favourites = [];
 let past = []; // newest first
 let canSave = true;
 
-const isStory = s => s && ["start", "middle", "end"].every(k => typeof s[k] === "string") &&
-  Array.isArray(s.members) && s.members.every(m => Array.isArray(m) && m.every(x => typeof x === "string"));
 function isBand(b) {
   return b && typeof b.id === "string" && Number.isFinite(b.seed) && Object.hasOwn(GENRES, b.genre) &&
     ["name", "album", "venue", "date", "support", "smallPrint"].every(k => typeof b[k] === "string") &&
@@ -99,7 +97,7 @@ function isBand(b) {
 function load(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(saved) ? saved.filter(isBand) : [];
+    return Array.isArray(saved) ? saved.filter(isBand).map(withStory) : [];
   } catch (e) {
     if (!(e instanceof SyntaxError)) canSave = false;
     return [];
@@ -188,16 +186,18 @@ $("heart").addEventListener("click", () => {
 
 /* ---------- Meet the band ---------- */
 $("open-story").addEventListener("click", () => {
-  const story = current.story || makeStory(current);
   $("story-title").textContent = current.name;
-  $("story-start").textContent = story.start;
-  $("story-middle").textContent = story.middle;
-  $("story-end").textContent = story.end;
-  $("story-members").innerHTML = story.members.map(([name, plays]) => `<li><strong>${esc(name)}</strong> <span>${esc(plays)}</span></li>`).join("");
+  $("story-page").innerHTML = storyPage(current);
   $("story").showModal();
   $("story").scrollTop = 0;
 });
 $("close-story").addEventListener("click", () => $("story").close());
+$("story-page").addEventListener("click", e => {
+  const button = e.target.closest(".buy");
+  if (!button) return;
+  button.previousElementSibling.textContent = missedIt(current);
+  button.textContent = "Try again";
+});
 
 /* ---------- Share ----------
    The picture is made first and shared with a second tap, because phones only allow
@@ -294,4 +294,5 @@ window.addEventListener("storage", e => {
 
 favourites = load(STORE);
 past = load(PAST_STORE);
+if (favourites.length) save(STORE, favourites); // keeps any story parts that were just added
 nextBand();
