@@ -4,8 +4,10 @@ A mobile-friendly page that invents stupid fake bands, each with a genre, a debu
 
 Open `index.html` in a browser. There is nothing to install or build.
 
-- **Add your own jokes:** edit the word lists in `data.js`.
+- **Add your own jokes:** edit the word lists in `data.js`, and the band stories and merch in `stories.js`.
 - **Favourites and the last 100 past bands** are saved in the browser you use (localStorage). They don't sync between devices, and clearing browser data deletes them.
+
+- **On your phone:** open the site, then choose Add to Home Screen. After the first visit it opens without signal.
 
 ## Files
 
@@ -15,7 +17,12 @@ Open `index.html` in a browser. There is nothing to install or build.
 - `art.js`: the illustrations, and the words that trigger each one
 - `art-combos.js`: hats, glasses, faces and vehicles that turn illustrations into combined pictures
 - `posters.js`: colours, fonts and layouts for each genre
+- `posters-more.js`: more layouts, plus folds, coffee rings, stickers and torn corners
+- `festival.js`: the festival poster made from your favourites
+- `music.js`: a few seconds of made-up music for each genre
 - `posters-classic.js`: the original posters, kept so older favourites don't change
 - `poster-tools.js`: lettering and font loading
-- `app.js`: the generator, favourites, past bands and sharing
+- `app.js`: the generator, favourites, past bands, naming your own and sharing
+- `sw.js`, `manifest.webmanifest` and `icons/`: the home screen app. Any new file the page needs also goes in the list in `sw.js`
+- `tests/check.js`: checks that saved bands keep their posters and nothing is broken. Needs Node and Playwright: `node tests/check.js`
 - `fonts/`: free fonts, with their licences in `fonts/licences/`
