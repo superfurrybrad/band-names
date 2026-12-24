@@ -97,9 +97,13 @@ function artFor(text) {
 }
 
 // c = colours {a,b,c,l,k}. outline = outline width (0 for none). solid = draw a plain silhouette in one colour.
+// icon is a name from ART, or a combined picture from art-combos.js.
 function drawArt(icon, c, outline = 5, solid) {
+  return typeof icon === "string" ? drawParts(ART[icon][1], c, outline, solid) : drawCombo(icon, c, outline, solid);
+}
+function drawParts(drawing, c, outline, solid) {
   const colour = key => solid || c[key];
-  const parts = ART[icon][1].split("|").map(part => {
+  const parts = drawing.split("|").map(part => {
     const mirror = part[0] === "=";
     if (mirror) part = part.slice(1);
     const key = part[0], body = part.slice(2);

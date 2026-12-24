@@ -106,3 +106,45 @@ function details(b, o) {
     block(`Support: ${b.support}`, { ...base, y: y + 46, h: 20, max: 15 }) +
     block(b.smallPrint, { ...base, y: y + 67, h: 18, max: 13 });
 }
+
+/* ---------- Poster to picture ----------
+   A picture can't use the page's fonts, so the ones it needs are packed inside it. */
+const packedFonts = {};
+function packFont(name) {
+  return packedFonts[name] ??= fetch(`fonts/${POSTER_FONTS[name]}.woff2`).then(r => {
+    if (!r.ok) throw new Error("font");
+    return r.blob();
+  }).then(blob => new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(`@font-face{font-family:"${name}";src:url(${reader.result.replace(/^data:[^;,]*/, "data:font/woff2")}) format("woff2")}`);
+    reader.onerror = fail;
+    reader.readAsDataURL(blob);
+  })).catch(e => { delete packedFonts[name]; throw e; });
+}
+
+async function posterPicture(band, width = 1200) {
+  await new Promise(done => withFonts([band], done));
+  const holder = document.createElement("div");
+  holder.innerHTML = posterSVG(band);
+  const svg = holder.firstChild, height = width * 1.5;
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  const used = Object.keys(POSTER_FONTS).filter(f => holder.innerHTML.includes(f));
+  const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+  style.textContent = (await Promise.all(used.map(packFont))).join("");
+  svg.prepend(style);
+
+  const image = new Image();
+  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const paint = canvas.getContext("2d");
+  // iPhones can miss the fonts on the first go, so draw once, wait, then draw properly.
+  paint.drawImage(image, 0, 0, width, height);
+  await new Promise(done => setTimeout(done, 300));
+  paint.clearRect(0, 0, width, height);
+  paint.drawImage(image, 0, 0, width, height);
+  return new Promise((done, fail) => canvas.toBlob(b => (b ? done(b) : fail(new Error("picture"))), "image/png"));
+}

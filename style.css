@@ -39,8 +39,9 @@ h1 { font-size: clamp(.8rem, 4.1vw, 1rem); white-space: nowrap; }
 nav { display: flex; gap: 6px; }
 nav button { min-height: 44px; padding: 0 4px; font-size: clamp(.75rem, 3.7vw, .9rem); white-space: nowrap; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
-main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#genre { font-size: .9rem; line-height: 1.2; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+#caption { display: flex; align-items: center; gap: 14px; font-size: .9rem; }
+#open-story { min-height: 44px; padding: 0 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 #poster { flex: 1; min-height: 0; max-width: 100%; aspect-ratio: 2 / 3; padding: 0; user-select: none; -webkit-user-select: none; }
 #poster svg { display: block; width: 100%; height: 100%; }
 #poster.slap svg { animation: slap .22s ease-out; }
@@ -52,9 +53,9 @@ footer { gap: 10px; }
   background: var(--accent); color: var(--on-accent);
   font: 700 1.2rem var(--font);
 }
-#next:active, #heart:active { transform: translateY(2px); }
-#heart { width: 56px; height: 56px; border: 2px solid var(--ink); border-radius: 6px; display: grid; place-items: center; }
-#heart svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2; }
+#next:active, #heart:active, #open-share:active { transform: translateY(2px); }
+#heart, #open-share { flex: none; padding: 0; width: 56px; height: 56px; border: 2px solid var(--ink); border-radius: 6px; display: grid; place-items: center; }
+#heart svg, #open-share svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #heart[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 #heart[aria-pressed="true"] svg { fill: currentColor; }
 
@@ -67,7 +68,7 @@ dialog {
 dialog :focus-visible { outline-color: #17161a; }
 .favs-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 h2 { font-size: 1.35rem; }
-#close-favs, #close-past, #clear-past, .remove { min-height: 44px; padding: 0 6px; text-decoration: underline; text-underline-offset: 3px; }
+#close-favs, #close-past, #close-story, #close-share, #clear-past, .remove { min-height: 44px; padding: 0 6px; text-decoration: underline; text-underline-offset: 3px; }
 #fav-warning { background: #ffe9a8; padding: 10px 12px; margin-bottom: 8px; }
 #fav-empty { padding: 24px 0; }
 #past-note { color: #5b5863; padding-bottom: 12px; }
@@ -78,6 +79,23 @@ h2 { font-size: 1.35rem; }
 .show span { min-width: 0; overflow-wrap: anywhere; }
 .show strong, .show em, .show small { display: block; }
 .show small { color: #5b5863; font-size: .85rem; }
+
+/* The story wears the poster's colours and lettering. */
+#story { background: var(--bg); color: var(--ink); line-height: 1.45; font-size: 1.1rem; }
+#story :focus-visible { outline-color: var(--ink); }
+#story .favs-head { align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+#story-title { min-width: 0; overflow-wrap: anywhere; color: var(--accent); font: 400 clamp(2rem, 10vw, 2.75rem)/1.08 var(--font); }
+#close-story { font-size: 1rem; }
+#story-members { list-style: none; padding: 0; margin: 18px 0; border-top: 2px solid var(--accent); }
+#story-members li { padding: 9px 0; border-bottom: 1px solid var(--accent); display: flex; justify-content: space-between; gap: 16px; }
+#story-members span { text-align: right; }
+#story-end { margin-top: 14px; }
+
+#share-image { display: block; margin: 0 auto 14px; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 210px); box-shadow: 0 0 0 1px #d9d7de; }
+#share-buttons { display: flex; gap: 10px; }
+#send-image, #save-image { flex: 1; min-height: 52px; display: grid; place-items: center; border: 2px solid #17161a; border-radius: 6px; font-weight: 700; color: #17161a; text-decoration: none; }
+#send-image { background: #17161a; color: #fff; }
+#share-status { padding: 12px 0; color: #5b5863; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { #poster.slap svg { animation: none; } body { transition: none; } }

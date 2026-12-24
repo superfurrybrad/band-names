@@ -470,9 +470,9 @@ const LAYOUTS = {
       times(n, i => at(200 + (i - (n - 1) / 2) * 82, 384, n === 1 ? 0.42 : 0.33, drawArt(i % 2 ? c.extra : c.icon, c.p, 20, c.p.l) + drawArt(i % 2 ? c.extra : c.icon, c.p, 6), between(c, -8, 8)));
   },
   // Framed portrait with the name underneath.
-  portrait: (c, kit) => (kit.under ? kit.under(c) : "") + kit.frame(c, kit.hero(c, c.icon)) + label(c, 14, c.p.bg) + kit.title(c, { x: 22, y: 326, w: 356, h: 100 }),
+  portrait: (c, kit) => (kit.under ? kit.under(c) : "") + kit.frame(c, kit.hero(c, c.icon)) + label(c, 14, c.p.bg) + kit.title(c, { x: 22, y: 326, w: 356, h: c.b.art >= 4 && c.b.genre === "synth" ? 82 : 100 }),
   // Huge cropped illustration, name on a panel low down.
-  low: (c, kit) => at(200 + between(c, -40, 40), 168, 1.7, c.b.genre === "psych" ? drawArt(c.icon, c.p, 20, c.p.b) + drawArt(c.icon, c.p, 4) : kit.hero(c, c.icon), between(c, -14, 14)) +
+  low: (c, kit) => at(200 + between(c, -40, 40), typeof c.icon === "string" ? 168 : 148, typeof c.icon === "string" ? 1.7 : 1.2, c.b.genre === "psych" ? drawArt(c.icon, c.p, 20, c.p.b) + drawArt(c.icon, c.p, 4) : kit.hero(c, c.icon), between(c, -14, 14)) +
     kit.plate(c, 16, 286, 368, 136) + label(c, 296) + kit.title(c, c.b.art === 2 ? { x: 34, y: 318, w: 332, h: 96 } : { x: 34, y: 302, w: 332, h: 106 })
 };
 
@@ -565,7 +565,7 @@ const OBJECTS = {
     return kit.bg(c) + `<g transform="rotate(${n1(between(c, -4, 4))} 200 300)">${path(outline, c.p.k, 'opacity=".35" transform="translate(6 8)"')}${path(outline, paper)}` +
       path("M54 440H346", "none", `stroke="${ink}" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"`) +
       kit.title(on, { x: 48, y: 36, w: 304, h: 134 }) + `<defs><clipPath id="${c.id}pic"><rect x="50" y="180" width="300" height="136"/></clipPath></defs>` +
-      rect(50, 180, 300, 136, c.p.bg2) + `<g clip-path="url(#${c.id}pic)">${at(200, 262, 1.1, drawArt(c.icon, c.p, 16, c.p.l) + drawArt(c.icon, c.p, 5), between(c, -10, 10))}</g>` +
+      rect(50, 180, 300, 136, c.p.bg2) + `<g clip-path="url(#${c.id}pic)">${at(200, c.b.art >= 4 ? 248 : 262, c.b.art >= 4 ? 0.62 : 1.1, drawArt(c.icon, c.p, 16, c.p.l) + drawArt(c.icon, c.p, 5), between(c, -10, 10))}</g>` +
       albumLine(c, { x: 50, y: 322, w: 300, h: 40, max: 24 }, second) + words(c, c.b.date, { x: 50, y: 364, w: 300, h: 26, max: 19, maxLines: 1 }, ink, { weight: 700 }) +
       words(c, c.b.venue, { x: 50, y: 390, w: 300, h: 24, max: 16, maxLines: 1 }, ink) +
       words(c, `Admit one. ${seat}.`, { x: 50, y: 462, w: 300, h: 24, max: 16, maxLines: 1 }, ink, { weight: 700 }) +
@@ -582,7 +582,7 @@ const OBJECTS = {
       path(`M${cx} ${cy}L${cx + 118} ${cy - 38}A124 124 0 0 1 ${cx + 122} ${cy + 20}z`, "#fff", 'opacity=".12"') + circle(cx, cy, 44, p.a) + circle(cx, cy, 5, paper) +
       `<defs><clipPath id="${c.id}pic"><rect width="400" height="430"/></clipPath></defs>${rect(26, 36, 284, 290, p.k, 'opacity=".35"')}` +
       `<g transform="translate(20 28) scale(.71 .667)"><g clip-path="url(#${c.id}pic)">${kit.bg(inner)}</g></g>` +
-      at(162, 236, 0.74, kit.hero(inner, c.icon), between(c, -8, 8)) + `<g transform="translate(20 28) scale(.71)">${c.b.genre === "psych" ? rect(0, 0, 400, 162, p.bg) : ""}${kit.title(inner, { x: 16, y: 10, w: 368, h: 142 })}</g>` +
+      at(162, 236, c.b.art >= 4 && c.b.genre === "psych" ? 0.56 : 0.74, kit.hero(inner, c.icon), between(c, -8, 8)) + `<g transform="translate(20 28) scale(.71)">${c.b.genre === "psych" ? rect(0, 0, 400, 162, p.bg) : ""}${kit.title(inner, { x: 16, y: 10, w: 368, h: 142 })}</g>` +
       albumLine(c, { x: 22, y: 336, w: 356, h: 92, max: 50, anchor: "start" }, second) + rect(22, 438, 356, 3, ink) +
       words(c, `Album launch: ${c.b.date}`, { x: 22, y: 450, w: 356, h: 28, max: 20, maxLines: 1, anchor: "start" }, ink, { weight: 700 }) +
       words(c, c.b.venue, { x: 22, y: 478, w: 356, h: 26, max: 18, maxLines: 1, anchor: "start" }, ink) +
@@ -648,24 +648,31 @@ const OBJECTS = {
       rect(54, 420, 292, 2, ink) + block(`Flog the album! “${c.b.album}”`, { ...hand, x: 54, y: 428, w: 292, h: 40, max: 19, maxLines: 2, fill: ink }) +
       block(`${c.b.date}. ${c.b.venue}.`, { font: kit.body, x: 54, y: 470, w: 292, h: 40, max: 16, maxLines: 2, anchor: "start", weight: 700, fill: ink }) +
       block(`Support: ${c.b.support}. ${c.b.smallPrint}`, { font: kit.body, x: 54, y: 510, w: 292, h: 36, max: 13, maxLines: 2, anchor: "start", fill: ink }) +
-      tape(48, 32, -42) + tape(352, 32, 42) + tape(48, 552, 42) + tape(352, 552, -42) + "</g>" + at(330, 398, 0.3, drawArt(c.icon, p, 24, "#fff") + drawArt(c.icon, p, 7), 12);
+      tape(48, 32, -42) + tape(352, 32, 42) + tape(48, 552, 42) + tape(352, 552, -42) + "</g>" + at(330, 398, 0.3, drawArt(c.plain, p, 24, "#fff") + drawArt(c.plain, p, 7), 12);
   }
 };
+
+const ALL_LAYOUTS = [...Object.keys(LAYOUTS), ...Object.keys(OBJECTS)];
 
 // Everything about a poster that's decided by the band's seed.
 function posterPlan(b) {
   const r = seeded(b.seed), kit = KITS[b.genre];
-  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), layout = pick(b.art === 2 ? Object.keys(LAYOUTS) : [...Object.keys(LAYOUTS), ...Object.keys(OBJECTS)], r), style = r();
+  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), drawn = pick(b.art === 2 ? Object.keys(LAYOUTS) : ALL_LAYOUTS, r), layout = b.layout || drawn, style = r();
   const found = [...new Set([...artFor(b.name), ...artFor(b.album)])];
   const icon = found[0] || pick(kit.icons, r);
   const extra = found[1] || pick(kit.icons.filter(i => i !== icon), r);
   const align = pick(["start", "end", "middle"], r);
   const neon = pick([p.a, p.c, p.b], r);
-  return { b, r, p, font, layout, style, icon, extra, align, neon, top: b.art === 2 ? 46 : 24 };
+  const combined = b.art >= 4 ? makeCombo(b, icon, found, kit.icons) : icon;
+  return { b, r, p, font, layout, style, icon: combined, plain: icon, extra, align, neon, top: b.art === 2 ? 46 : 24 };
 }
 function posterFonts(b) {
   const { font, layout } = posterPlan(b);
-  return layout === "setlist" || layout === "cassette" ? [font, "Permanent Marker"] : [font];
+  const fonts = [font];
+  if (layout === "setlist" || layout === "cassette") fonts.push("Permanent Marker");
+  if (layout === "bill" || layout === "sideways") fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
+  if (b.genre === "punk") fonts.push("Anton", "Permanent Marker"); // cut-out letters use both
+  return [...new Set(fonts)];
 }
 
 function drawPoster(b, id) {

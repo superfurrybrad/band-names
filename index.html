@@ -20,12 +20,18 @@
 
   <main>
     <button id="poster" type="button"></button>
-    <p id="genre" aria-hidden="true"></p>
+    <div id="caption">
+      <span id="genre" aria-hidden="true"></span>
+      <button id="open-story" type="button">Meet the band</button>
+    </div>
     <p id="announce" class="sr-only" aria-live="polite"></p>
   </main>
 
   <footer>
     <button id="next" type="button">Next band</button>
+    <button id="open-share" type="button" aria-label="Share this poster">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg>
+    </button>
     <button id="heart" type="button" aria-pressed="false" aria-label="Add to favourites">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>
     </button>
@@ -51,9 +57,35 @@
     <button id="clear-past" type="button">Clear past bands</button>
   </dialog>
 
+  <dialog id="story" aria-labelledby="story-title">
+    <div class="favs-head">
+      <h2 id="story-title"></h2>
+      <button id="close-story" type="button">Close</button>
+    </div>
+    <p id="story-start"></p>
+    <ul id="story-members" aria-label="Band members"></ul>
+    <p id="story-middle"></p>
+    <p id="story-end"></p>
+  </dialog>
+
+  <dialog id="share" aria-labelledby="share-title">
+    <div class="favs-head">
+      <h2 id="share-title">Share poster</h2>
+      <button id="close-share" type="button">Close</button>
+    </div>
+    <img id="share-image" alt="" hidden>
+    <div id="share-buttons">
+      <button id="send-image" type="button" hidden>Share</button>
+      <a id="save-image" hidden>Save image</a>
+    </div>
+    <p id="share-status" role="status"></p>
+  </dialog>
+
   <noscript>This page needs JavaScript to invent bands.</noscript>
   <script src="data.js"></script>
+  <script src="stories.js"></script>
   <script src="art.js"></script>
+  <script src="art-combos.js"></script>
   <script src="poster-tools.js"></script>
   <script src="posters-classic.js"></script>
   <script src="posters.js"></script>
