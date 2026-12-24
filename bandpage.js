@@ -126,7 +126,7 @@ function bandPhoto(b, plan, members) {
     let dressed;
     for (let tries = 0; tries < 6 && (!dressed || rides.has(dressed.ride)); tries++) dressed = makeCombo({ ...b, art: 5, seed: Math.floor(r() * 2 ** 31) }, icon, [], kit.icons);
     if (dressed.ride) rides.add(dressed.ride);
-    const s = Math.min(0.72, size / 178);
+    const s = Math.min(0.72, size / 214);
     return at(size * (i + 0.5), 344 - 103 * s + (i % 2 ? 0 : 6), s, drawArt(dressed, p, 16, p.l) + drawArt(dressed, p, 6), r() * 8 - 4);
   }).join("");
   return `<svg class="photo" viewBox="0 170 400 190" aria-hidden="true">${kit.bg({ ...plan, r, id: "photo", layout: "hero" })}${rect(0, 322, 400, 40, p.k)}${line}</svg>`;
