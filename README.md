@@ -9,6 +9,10 @@ Open `index.html` in a browser. There is nothing to install or build.
 
 - **On your phone:** open the site, then choose Add to Home Screen. After the first visit it opens without signal.
 
+## Changing it
+
+Phones hold on to files for 10 minutes. When you change more than a joke, raise every `?v=` number in `index.html` by one, so nobody gets the new page with old styling.
+
 ## Files
 
 - `data.js`: band names, albums and gig details
