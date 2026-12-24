@@ -46,7 +46,7 @@ function loadFont(name) {
 // Lettering is measured, so fonts must arrive before drawing. Draws straight away if
 // they're here already, or after 1.5s with stand-in fonts and again when they turn up.
 function withFonts(bands, draw) {
-  const needed = [...new Set(bands.filter(b => b.art === 2).map(b => posterFont(b)))].filter(f => !readyFonts.has(f));
+  const needed = [...new Set(bands.filter(b => b.art >= 2).flatMap(b => posterFonts(b)))].filter(f => !readyFonts.has(f));
   if (!needed.length) return draw();
   const timer = setTimeout(draw, 1500);
   Promise.all(needed.map(loadFont)).then(() => { clearTimeout(timer); draw(); });

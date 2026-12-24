@@ -116,7 +116,12 @@ const GENRES = {
 
 /* Poster details, shared by every genre. */
 const GIG = {
-  venues: ["The Damp Ferret, Slough", "Upstairs at Greggs", "Kettering Leisure Centre (Sports Hall B)", "The Slug & Regret", "Dave's Garage", "Car Park Level 4", "The Old Carpet Warehouse", "Scout Hut, Lower Wobbling", "The Wrong Arms", "Behind the Big Tesco", "The O3 Arena", "St Barry's Church Hall"],
+  venues: ["The Damp Ferret, Slough", "Upstairs at Greggs", "Kettering Leisure Centre (Sports Hall B)", "The Slug & Regret", "Dave's Garage", "Car Park Level 4", "The Old Carpet Warehouse", "Scout Hut, Lower Wobbling", "The Wrong Arms", "Behind the Big Tesco", "The O3 Arena", "St Barry's Church Hall",
+    "The Leaky Trombone, Grimsby", "Multi-Storey, Level 6 (Roof if Dry)", "Wetherspoons Fire Exit", "The Back of a Van, Rhyl", "Pontefract Bowls Club",
+    "The Limp Badger, Hull", "Swindon Magic Roundabout", "Nan's Conservatory", "Aisle 7, B&Q Croydon", "The Moist Cellar", "Platform 3, Crewe",
+    "The Regrettable Goose, Norwich", "Upper Sock Village Fete", "Bingo Hall (Between Games)", "Scunthorpe Soft Play", "The Queen's Elbow, Wigan",
+    "Bognor Regis Crazy Golf", "Lidl Middle Aisle", "The Haunted Spoon", "Ikea, Bedrooms Section", "Skegness Pier (What's Left)", "The Cheese Rooms, Cheddar",
+    "Self-Storage Unit 14B", "The Dog & Paperwork, Leeds", "A Field, Ask Keith", "Watford Gap Services", "Madison Square Garden Centre", "The Royal Albert Hall Car Park"],
   dates: ["Tuesday, after the bins", "Friday the 13th-ish", "31st February", "Next Thursday (or the one after)", "Sunday, 6am sharp", "Whenever Gary's free", "Saturday, weather permitting", "Bank Holiday Monday, 11.45pm", "Last Wednesday", "Every night until asked to stop"],
   supports: ["Dave's Cousin", "a man with a kazoo", "The Raffle", "someone's dad", "a very long soundcheck", "DJ Admin", "an uncertain magician", "nobody, they cancelled"],
   smallPrint: ["Bring your own chair.", "No refunds. No encores. No eye contact.", "Doors 7pm. Windows 7.30.", "Tickets £4 or a decent sandwich.", "Buffet closes at nine.", "The bass player is new. Be kind.", "Earplugs strongly advised.", "Under-12s must bring a grown-up. So must the drummer.", "Merch: one tea towel.", "Please return the trolley afterwards.", "Contains flashing lights and one flute."]
