@@ -671,10 +671,10 @@ function posterPlan(b) {
 function posterFonts(b) {
   const { font, layout } = posterPlan(b);
   const fonts = [font];
-  if (b.art >= 8) fonts.push(PRINT_FONTS[b.genre], ...(NEW_FONTS[layout] || []));
+  if (b.art >= 8) fonts.push(PRINT_FONTS[b.genre], ...(NEW_FONTS[layout] || []), ...realNeeds(b, posterPlan(b)));
   if (layout === "setlist" || layout === "cassette") fonts.push("Permanent Marker");
   if (layout === "bill" || layout === "sideways") fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
-  if (layout === "misprint" || (b.art >= 8 && ["giant", "newsletter"].includes(layout))) fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
+  if (layout === "misprint" || (b.art >= 8 && ["label", "newsletter", "cereal", "letters"].includes(layout))) fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
   if (b.genre === "punk") fonts.push("Anton", "Permanent Marker"); // cut-out letters use both
   if (b.genre === "punk" && b.art >= 8) fonts.push("Abril Fatface", "Russo One");
   const wear = wearFor(b, layout);

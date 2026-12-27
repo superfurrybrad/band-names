@@ -48,15 +48,31 @@ const check = (name, problems) => {
     return JSON.stringify(now) !== JSON.stringify(expect);
   }).map(x => `${x.band.name} (art ${x.band.art})`), saved));
 
-  check("every genre and layout draws", await page.evaluate(() => {
+  // Once with drawings standing in for the photographs, as with no signal, then with them.
+  const drawAll = () => page.evaluate(() => {
     const bad = [];
     for (const genre in GENRES) for (const layout of layoutsFor(genre)) for (const name of [undefined, "<b>&\"'", "constructor", "🦆"]) {
       const band = { ...makeBand("", { genre, name }), layout }, svg = posterSVG(band);
       const parsed = new DOMParser().parseFromString(svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'), "image/svg+xml");
       const missing = [...svg.matchAll(/url\(#([^)]+)\)/g)].some(m => !parsed.getElementById(m[1]));
-      if (!isBand(band) || missing || parsed.querySelector("parsererror, b") || /NaN|undefined|Infinity/.test(svg)) bad.push(`${genre} ${layout} ${name}`);
+      if (!isBand(band) || missing || parsed.querySelector("parsererror, b") || /NaN|undefined|Infinity/.test(svg.replace(/data:[^"]+/g, ""))) bad.push(`${genre} ${layout} ${name}`);
     }
     return bad;
+  });
+  check("every genre and layout draws", await drawAll());
+  await page.evaluate(() => Promise.all([...PHOTO_SUBJECTS, "brick", "grain", ...Object.keys(ART).map(i => `metal/${i}`)].map(p => loadFont(`photo:${p}`))));
+  check("every photograph arrives", await page.evaluate(() => [...PHOTO_SUBJECTS, "brick", "grain", ...Object.keys(ART).map(i => `metal/${i}`)].filter(p => !PHOTOS[p])));
+  check("every genre and layout draws with photographs", await drawAll());
+  check("photographs are in saved pictures", await page.evaluate(async () => {
+    const band = { ...makeBand("", { genre: "jazz" }), layout: "gallery", seed: 5 }, shot = async () => {
+      const file = await posterPicture(band, 200), bitmap = await createImageBitmap(file.blob || file), pen = new OffscreenCanvas(200, 300).getContext("2d");
+      pen.drawImage(bitmap, 0, 0);
+      return pen.getImageData(40, 80, 120, 80).data.join();
+    }, kept = { ...PHOTOS }, whole = await shot();
+    for (const k in PHOTOS) delete PHOTOS[k];
+    const without = await shot();
+    Object.assign(PHOTOS, kept);
+    return [whole === without && "the photograph made no difference"];
   }));
 
   check("200 bands have no unfinished jokes", await page.evaluate(() => {
@@ -113,6 +129,18 @@ const check = (name, problems) => {
   if (await count() !== "3,100,3") undone.push("undo clear");
   check("Undo brings back removed bands", undone);
 
+  const frame = await page.locator("#poster").boundingBox(), up = () => page.evaluate(() => current.id), first = await up(), tilt = [];
+  await page.mouse.move(frame.x + 90, frame.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + 190, frame.y + 230, { steps: 4 });
+  if (!/matrix3d/.test(await page.evaluate(() => getComputedStyle(document.getElementById("poster")).transform))) tilt.push("didn't tip");
+  await page.mouse.up();
+  if (await up() !== first) tilt.push("a drag changed the band");
+  if (await page.locator("#poster.tilted").count()) tilt.push("stayed tipped");
+  await page.tap("#poster");
+  if (await up() === first) tilt.push("a tap did nothing");
+  check("the poster tips in 3D when dragged, and still takes taps", tilt);
+
   await page.tap("#open-story");
   check("Close stays on screen on a long page", await page.evaluate(() => {
     const story = document.getElementById("story");
@@ -131,7 +159,7 @@ const check = (name, problems) => {
   await page.reload();
   await page.waitForSelector("#poster svg");
   check("a band you name survives a reload", await page.evaluate(async before => {
-    await Promise.all(Object.keys(POSTER_FONTS).map(loadFont));
+    await Promise.all([...Object.keys(POSTER_FONTS), ...posterFonts(favourites[0])].map(loadFont));
     return [favourites.length === 1 && favourites[0].name === "Gary's Regret" && posterSVG(favourites[0]).replace(/\bp\d+(?=[a-z])/g, "") === before ? "" : "changed"];
   }, before));
 

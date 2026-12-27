@@ -8,8 +8,10 @@ const CACHE = "stupid-band-names";
 const FONTS = ["abril-fatface", "anton", "bungee", "caprasimo", "caveat-brush", "im-fell-english", "lilita-one", "mr-dafoe", "pacifico", "permanent-marker", "pirata-one", "racing-sans-one", "righteous", "russo-one", "shrikhand", "sofia-sans-semi-condensed", "spicy-rice",
   "texturina", "vollkorn", "oxanium", "special-elite", "gluten", "jost", "fredoka", "exo-2"];
 const FILES = ["./", "style.css", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "patterns/carpet.svg", "patterns/wallpaper.svg",
-  ...["data", "stories", "art", "art-combos", "poster-tools", "posters-classic", "posters", "posters-more", "posters-new", "festival", "bandpage", "music", "app"].map(f => `${f}.js`),
-  ...FONTS.map(f => `fonts/${f}.woff2`)];
+  ...["data", "stories", "art", "art-combos", "poster-tools", "posters-classic", "posters", "posters-more", "posters-new", "posters-real", "festival", "bandpage", "music", "app"].map(f => `${f}.js`),
+  ...FONTS.map(f => `fonts/${f}.woff2`),
+  // The steel pictures in photos/metal are kept once seen. Without them a poster uses the drawing.
+  ...["brick", "cat", "coffee", "grain", "raccoon", "rocket", "stars"].map(f => `photos/${f}.webp`)];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -21,13 +23,14 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const settled = /\.(woff2|png)$/.test(e.request.url); // fonts and icons don't change
+      const settled = /\.(woff2|png|webp)$/.test(e.request.url); // fonts, icons and photographs don't change
       const fresh = await fetch(e.request.mode === "navigate" ? e.request.url : e.request, settled ? {} : { cache: "no-cache" });
       if (fresh.ok) e.waitUntil(cache.put(e.request.url.split("?")[0], fresh.clone()));
       return fresh;
     } catch (error) {
       const kept = await cache.match(e.request, { ignoreSearch: true });
       if (kept) return kept;
+      if (e.request.url.endsWith(".webp")) return new Response(null, { status: 204 }); // nothing here: the poster copes
       throw error;
     }
   })());

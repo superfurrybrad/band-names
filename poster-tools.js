@@ -40,7 +40,24 @@ const PRINT_FONTS = { doom: "Texturina", folk: "Vollkorn", synth: "Oxanium", pun
 const weightsOf = name => (Object.values(PRINT_FONTS).includes(name) && name !== "Special Elite" ? "100 900" : "normal");
 const readyFonts = new Set();
 const fontLoads = {};
+// Photographs (names start "photo:") are kept as text inside the poster, so its picture can be saved too.
+const PHOTOS = {};
+function loadPhoto(name) {
+  const file = `photos/${name.slice(6)}.webp`;
+  return fontLoads[name] ??= fetch(file).then(r => r.status === 200 ? r.blob() : Promise.reject()).then(blob => new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result);
+    reader.onerror = fail;
+    reader.readAsDataURL(blob);
+  })).catch(() => location.protocol === "file:" ? file : "") // opened as a file, so it can be shown but not read
+    .then(data => {
+      if (!data) return void delete fontLoads[name]; // no signal: the poster uses a drawing, and tries again next time
+      PHOTOS[name.slice(6)] = data;
+      readyFonts.add(name);
+    });
+}
 function loadFont(name) {
+  if (name.startsWith("photo:")) return loadPhoto(name);
   return fontLoads[name] ??= new FontFace(name, `url(fonts/${POSTER_FONTS[name]}.woff2)`, { weight: weightsOf(name) }).load()
     .then(face => { document.fonts.add(face); })
     .catch(() => {}) // missing font: the phone's own font is used instead

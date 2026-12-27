@@ -1,6 +1,6 @@
 "use strict";
-/* Poster designs for bands made since art 8. The first seven replace designs of the same name in
-   posters.js, which older bands still use. The rest are new. Each one places its own words. */
+/* Poster designs for bands made since art 8. They share the rotation with
+   the originals in posters.js and posters-more.js. Each one places its own words. */
 
 // A colour from the list that can be read on this background, or failing that black or white.
 const readable = (bg, ...colours) => colours.find(x => contrast(x, bg) >= 4.5) || (contrast("#ffffff", bg) > contrast("#17181d", bg) ? "#ffffff" : "#17181d");
@@ -9,6 +9,11 @@ const clipped = (c, name, shape, inside) => `<defs><clipPath id="${c.id}${name}"
 const flat = (c, icon, outline = 5, edge = 16, edgeColour = c.p.l) => drawArt(icon, c.p, edge, edgeColour) + drawArt(icon, c.p, outline);
 const storyOf = c => withStory(c.b).story;
 const shortName = name => name.replace(/ \(.*\)$/, "");
+
+// A darker (or, above 1, lighter) version of a colour, for the sides of solid things.
+const shade = (hex, by) => "#" + [1, 3, 5].map(i => Math.round(Math.min(255, by > 1 ? 255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * (2 - by) : parseInt(hex.slice(i, i + 2), 16) * by)).toString(16).padStart(2, "0")).join("");
+// Makes a flat drawing solid: its silhouette is repeated backwards, then the drawing goes on the front.
+const solid = (c, name, side, front, depth, dx, dy) => `<defs><g id="${c.id}${name}">${side}</g></defs>` + times(depth, i => `<use href="#${c.id}${name}" transform="translate(${n1((depth - i) * dx)} ${n1((depth - i) * dy)})"/>`) + front;
 
 // More of the same sort of character: the band's picture and others from the genre, all dressed up.
 function troupe(c, n) {
@@ -37,10 +42,10 @@ function nameIn(kit, c, box) {
 }
 
 const NEW_DESIGNS = {
-  /* ---------- Bolder versions of the originals ---------- */
+  /* ---------- Bolder takes on the originals ---------- */
 
   // A picture too big for the sheet, with the details in a round stamp.
-  hero(c, kit) {
+  stamp(c, kit) {
     const { p } = c, left = c.style < 0.5, stamp = hexOnly([p.a, p.b, p.c, p.l], p.bg), ink = readable(stamp, p.k, p.foot), x = left ? 88 : 312;
     return kit.bg(c) + at(left ? 252 : 148, 402, 1.9, kit.hero(c, c.icon), between(c, -10, 10)) + nameIn(kit, c, { x: 18, y: 18, w: 364, h: 168 }) +
       at(x, 478, 0.86, path(star(28, 97, 88), p.k, 'opacity=".35" transform="translate(4 6)"') + path(star(28, 97, 88), stamp) + circle(0, 0, 78, "none", `stroke="${ink}" stroke-width="2"`) +
@@ -50,7 +55,7 @@ const NEW_DESIGNS = {
   },
 
   // The genre's set piece, larger and cropped, with everything else up the side.
-  scene(c, kit) {
+  spine(c, kit) {
     const { p } = c, left = c.style < 0.5, strip = 98, x0 = left ? strip : 0, mid = x0 + (400 - strip) / 2, col = { x: 16, w: 568, anchor: "start", maxLines: 1 };
     const name = nameIn(kit, c, { x: x0 + 12, y: 16, w: 400 - strip - 24, h: 178 });
     const set = (s, y) => `<g transform="translate(${n1(mid - 200 * s)} ${n1(y - 432 * s)}) scale(${s})">${kit.scene(c)}</g>`;
@@ -62,7 +67,7 @@ const NEW_DESIGNS = {
   },
 
   // A crowd, some of them holding signs.
-  pattern(c, kit) {
+  mob(c, kit) {
     const { p } = c, faces = troupe(c, 7), row = [];
     const sign = (x, y, w, h, text, turn, big) => at(x, y, 1, rect(-4, h / 2, 8, 130, "#7a5230", `stroke="${p.k}" stroke-width="2"`) + rect(-w / 2, -h / 2, w, h, "#fffdf6", `stroke="${p.k}" stroke-width="3"`) +
       (big ? albumLine(c, { x: -w / 2 + 8, y: -h / 2 + 4, w: w - 16, h: h - 8, max: 26, maxLines: 3 }, readable("#fffdf6", p.k, p.foot)) : words(c, text, { x: -w / 2 + 8, y: -h / 2 + 4, w: w - 16, h: h - 8, max: 21, maxLines: 3 }, "#1b1b22", { weight: 700 })), turn);
@@ -76,7 +81,7 @@ const NEW_DESIGNS = {
   },
 
   // Everything goes round the picture, like the label on a record.
-  giant(c, kit) {
+  label(c, kit) {
     const { p } = c, ring = p.foot, font = `'${blockFont(c)}', ${kit.body}`, name = blockFont(c) === "Pirata One" ? c.b.name : c.b.name.toUpperCase().replaceAll("Π", "π"), disc = hexOnly([p.a, p.b, p.bg2, p.c], ring), corner = { w: 108, h: 74, maxLines: 4 };
     const plain = readable(p.bg, p.ink, p.k), tag = (x, y, text, more, anchor) => rect(x - 6, y - 5, 120, 84, p.bg, `rx="4" stroke="${plain}" stroke-width="1.5"`) + words(c, text, { x, y, ...corner, max: 17, anchor }, plain, more);
     return kit.bg(c) + tag(14, 12, c.b.date, { weight: 800 }, "start") + tag(278, 12, c.b.venue, { weight: 700 }, "end") + tag(14, 514, `With ${c.b.support}`, {}, "start") + tag(278, 514, c.b.smallPrint, { }, "end") +
@@ -86,18 +91,18 @@ const NEW_DESIGNS = {
   },
 
   // Right up against somebody's face.
-  portrait(c, kit) {
+  closeup(c, kit) {
     const { p } = c, seen = i => BODY[i]?.eyes && !["wizard", "eye", "mic", "snake", "tortoise", "hedgehog", "bird", "goose", "dolphin", "ladybird"].includes(i), base = [c.icon.base, c.plain, c.extra, ...kit.icons, "egg"].find(seen), g = GEAR[c.b.genre];
     const [ex, ey, gap] = FACE_ROOM[base]?.eyes || BODY[base].eyes, s = Math.min(4.1, Math.max(2.7, 64 / gap)), look = { base, clear: true, hat: BODY[base].top ? pick(g.hats, c.r) : null, glasses: c.r() < 0.45 ? pick(g.glasses, c.r) : null, mood: g.mood };
     const face = o => `<g transform="translate(200 206) rotate(${n1((c.style - 0.5) * 14)}) scale(${n1(s)}) translate(${-ex} ${-ey})">${o}</g>`, band = hexOnly([p.a, p.b, p.c, p.l], p.foot), ink = readable(band, p.k, p.foot);
     return kit.bg(c) + face(drawSubject(look, p, 9, p.l)[0] + drawSubject(look, p, 3)[0]) + kit.plate(c, 22, 362, 350, 112) + nameIn(kit, c, { x: 40, y: 371, w: 314, h: 94 }) +
       path("M0 496L34 490V550L0 558L16 526zM400 496L366 490V550L400 558L384 526z", p.k) + path("M24 482Q200 500 376 482V546Q200 564 24 546z", band, `stroke="${p.k}" stroke-width="3" stroke-linejoin="round"`) +
       words(c, c.b.date, { x: 40, y: 491, w: 320, h: 28, max: 21, maxLines: 1 }, ink, { weight: 800 }) + words(c, c.b.venue, { x: 40, y: 517, w: 320, h: 26, max: 18, maxLines: 1 }, ink, { weight: 600 }) +
-      rect(0, 0, 400, 34, p.foot) + albumLine(c, { x: 12, y: 1, w: 376, h: 32, max: 23, maxLines: 1 }, p.album) + rect(0, 563, 400, 37, p.foot) + words(c, `Support: ${c.b.support}. ${c.b.smallPrint}`, { x: 14, y: 564, w: 372, h: 34, max: 14 }, p.on);
+      rect(0, 0, 400, 34, p.foot) + albumLine(c, { x: 50, y: 1, w: 300, h: 32, max: 23, maxLines: 1 }, p.album) + rect(0, 563, 400, 37, p.foot) + words(c, `Support: ${c.b.support}. ${c.b.smallPrint}`, { x: 14, y: 564, w: 372, h: 34, max: 14 }, p.on);
   },
 
   // The whole band, in the style of a film poster.
-  low(c, kit) {
+  billing(c, kit) {
     const punk = c.b.genre === "punk", foot = punk ? "#f4f4f0" : c.p.foot, p = { ...c.p, foot, on: readable(foot, c.p.on), album: readable(foot, c.p.album, c.p.a, c.p.b) }, people = storyOf(c).members.slice(0, 5), cast = troupe(c, people.length), size = 400 / cast.length, s = [0, 1.5, 1.12, 0.9, 0.74, 0.64][cast.length];
     const order = cast.map((_, i) => i).sort((a, b) => Math.abs(b - (cast.length - 1) / 2) - Math.abs(a - (cast.length - 1) / 2)); // the middle ones stand in front
     const beam = (x, to) => path(`M${x} -10L${to - 70} 380H${to + 70}z`, "#ffffff", 'opacity=".16"');
@@ -110,7 +115,7 @@ const NEW_DESIGNS = {
   },
 
   // The back of the tour shirt, where the dates go.
-  tee(c, kit) {
+  tourshirt(c, kit) {
     const { p } = c, { paper, ink, second, on } = surface(c), shirt = "M136 74L46 112L2 214L64 246L82 214V590H318V214L336 246L398 214L354 112L264 74Q200 96 136 74z";
     const tag = hexOnly([p.a, p.b, p.c], paper), line = (y, text, max, more, fill = ink) => words(c, text, { x: 98, y, w: 204, h: max * 1.5, max, maxLines: 1 }, fill, more);
     const songs = (c.b.songs || []).slice(0, 3);
@@ -219,6 +224,52 @@ const NEW_DESIGNS = {
       words(c, `In court ${midDate(c.b)}`, { x: 20, y: 518, w: 360, h: 26, max: 19, maxLines: 1 }, p.on, { weight: 800 }) + words(c, c.b.venue, { x: 20, y: 542, w: 360, h: 22, max: 16, maxLines: 1 }, p.on, { weight: 600 }) + words(c, `Known to be with ${c.b.support}. ${c.b.smallPrint}`, { x: 20, y: 564, w: 360, h: 32, max: 13.5 }, p.on);
   },
 
+  /* ---------- Solid things ---------- */
+
+  // Cereal box, seen from one corner.
+  cereal(c, kit) {
+    const { p } = c, W = 272, H = 442, box = hexOnly([p.a, p.b, p.c, p.bg2], p.bg), bowl = hexOnly([p.b, p.c, p.a, p.l], p.bg), panel = p.foot, note = readable(bowl, p.k), T = 84;
+    const face = (x, y, ax, ay, inside) => `<g transform="matrix(${ax} ${ay} 0 1 ${x} ${y})">${inside}</g>`, cx = 24 + W * 0.95, cy = 88 + W * 0.11, name = blockFont(c) === "Pirata One" ? c.b.name : c.b.name.toUpperCase().replaceAll("Π", "π");
+    const loops = times(9, i => { const x = 46 + i * 22.5 + between(c, -4, 4), y = 318 + between(c, -9, 7); return circle(x, y, 9, "none", `stroke="${p.k}" stroke-width="12"`) + circle(x, y, 9, "none", `stroke="${[p.a, p.l, p.c][i % 3]}" stroke-width="7"`); });
+    const front = clipped(c, "front", rect(0, 0, W, H, "#fff"), kit.bg(c) + at(136, 220, 0.92, flat(c, c.icon), between(c, -5, 5)) + loops + path("M22 322H250C246 384 204 398 136 398S26 384 22 322z", bowl, `stroke="${p.k}" stroke-width="5" stroke-linejoin="round"`) + rect(0, 366, W, 80, panel)) +
+      nameIn(kit, c, { x: 14, y: 12, w: W - 28, h: 104 }) + albumLine(c, { x: 40, y: 330, w: 192, h: 34, max: 22 }, note) +
+      words(c, `Best before ${midDate(c.b)}`, { x: 12, y: 370, w: W - 24, h: 26, max: 18, maxLines: 1 }, p.on, { weight: 800 }) + words(c, c.b.venue, { x: 12, y: 394, w: W - 24, h: 22, max: 16, maxLines: 1 }, p.on, { weight: 600 }) + words(c, `Free inside: ${c.b.support}`, { x: 12, y: 416, w: W - 24, h: 20, max: 14, maxLines: 1 }, p.on);
+    const side = rect(0, 0, T, H, box) + `<g transform="translate(0 ${H - 96}) rotate(-90)">${block(name, { font: `'${blockFont(c)}', ${kit.body}`, x: 0, y: 8, w: H - 110, h: T - 16, max: 46, maxLines: 2, fill: readable(box, p.k, p.on) })}</g>` +
+      rect(12, H - 82, T - 24, 66, "#fff") + path(times(15, i => `M${17 + i * 3.4} ${H - 76}v54h${n1(1 + ((c.b.seed >> i) % 3 + 3) % 3 * 0.8)}v-54z`), "#111") + rect(0, 0, T, H, "#000", 'opacity=".24"');
+    const rx = cx + T * 0.74, ry = cy - T * 0.31, ground = 88 + H;
+    return kit.bg(c) + path("M0 470L400 430V600H0z", p.foot) + path(`M24 ${ground}L${n1(cx)} ${n1(cy + H)}L${n1(rx)} ${n1(ry + H)}L400 ${n1(ry + H - 40)}V${n1(ry + H + 34)}L${n1(cx + 24)} 590H60z`, "#000", 'opacity=".4"') +
+      path(`M24 88L${n1(cx)} ${n1(cy)}L${n1(rx)} ${n1(ry)}L${n1(24 + T * 0.74)} ${n1(88 - T * 0.31)}z`, shade(box, 1.35), `stroke="${p.k}" stroke-width="3" stroke-linejoin="round"`) + path(`M${n1(24 + T * 0.37)} ${n1(88 - T * 0.155)}L${n1(cx + T * 0.37)} ${n1(cy - T * 0.155)}`, "none", `stroke="${p.k}" stroke-width="2"`) +
+      face(n1(cx), n1(cy), 0.74, -0.31, side) + face(24, 88, 0.95, 0.11, front) + path(`M24 88L${n1(cx)} ${n1(cy)}V${n1(cy + H)}L24 ${ground}zM${n1(cx)} ${n1(cy)}L${n1(rx)} ${n1(ry)}V${n1(ry + H)}L${n1(cx)} ${n1(cy + H)}`, "none", `stroke="${p.k}" stroke-width="3" stroke-linejoin="round"`) +
+      words(c, c.b.smallPrint, { x: 20, y: 14, w: 360, h: 26, max: 17, maxLines: 1 }, readable(p.bg, p.ink, p.k), { weight: 700 }).replace("<text", `<text ${outlined(p.bg, 6)}`);
+  },
+
+  // The name as solid letters on a stage, with somebody stood on top.
+  letters(c, kit) {
+    const { p } = c, face = [p.ink, p.album, p.l, "#ffffff"].find(x => luminance(x) > 0.32), side = shade([p.a, p.b, p.c, p.bg2].find(x => x !== face && contrast(shade(x, 0.5), face) >= 3) || "#444444", 0.5), font = blockFont(c), upper = font !== "Pirata One", floor = upper ? 446 : 428;
+    const o = { font: `'${font}'`, x: 26, w: 326, h: 214, upper, lead: 1.02, max: 150 }, { step, lines } = fit(c.b.name, o), high = step * lines.length, top = floor - high, turn = c.style < 0.5 ? -4 : 4, room = top - 12;
+    const text = fill => block(c.b.name, { ...o, y: top, h: high + 0.5, fill, attrs: outlined(fill === face ? p.k : side, fill === face ? 2.5 : 5) }), s = Math.min(1.75, Math.max(0.66, room / 212)), y = top + 16 - 103 * s;
+    return kit.bg(c) + path("M0 452L46 398H354L400 452z", shade(p.foot, 1.3)) + rect(0, 452, 400, 148, p.foot) + rect(0, 450, 400, 4, shade(p.foot, 1.6)) +
+      at(200, y, s, solid(c, "toy", drawArt(c.icon, p, 12, side), flat(c, c.icon, 5, 12), 12, 1.5, 1.1), turn / 2) +
+      `<g transform="translate(0 ${floor}) skewY(${turn}) translate(-200 0) translate(200 ${-floor + 4})">` + `<g opacity=".35" transform="translate(30 6)">${text("#000001")}</g>` + solid(c, "name", text(side), text(face), 20, 1.05, -0.8) + "</g>" +
+      albumLine(c, { x: 22, y: 462, w: 356, h: 40, max: 30, maxLines: 1 }, p.album) + words(c, c.b.date, { x: 22, y: 500, w: 356, h: 30, max: 23, maxLines: 1 }, p.on, { weight: 800 }) + words(c, c.b.venue, { x: 22, y: 528, w: 356, h: 26, max: 19, maxLines: 1 }, p.on, { weight: 600 }) +
+      words(c, `Support: ${c.b.support}. ${c.b.smallPrint}`, { x: 22, y: 553, w: 356, h: 36, max: 14.5 }, p.on);
+  },
+
+  // Action figure, still in its packet.
+  figure(c, kit) {
+    const { p } = c, { paper, ink, second } = surface(c), [who, plays] = storyOf(c).members[0], tray = hexOnly([p.bg2, p.b, p.a, p.c], p.bg), flash = hexOnly([p.a, p.b, p.c, p.l], tray), song = (c.b.songs || [])[0] || c.b.album;
+    const bubble = (x, y, w, h, inside, r) => rect(x + 7, y + 9, w, h, "#000", `rx="${r}" opacity=".32"`) + rect(x, y, w, h, tray, `rx="${r}" stroke="${p.k}" stroke-width="3"`) + inside + rect(x + 2, y + 2, w - 4, h - 4, "#fff", `rx="${r - 2}" opacity=".13"`) + rect(x + 7, y + 7, w - 14, h - 14, "none", `rx="${r - 6}" stroke="#fff" stroke-width="3" opacity=".55"`) +
+      path(`M${x + w * 0.16} ${y + 14}H${x + w * 0.34}L${x + 14} ${y + h * 0.52}V${y + h * 0.27}z`, "#fff", 'opacity=".42"') + path(`M${x + w * 0.44} ${y + 14}H${x + w * 0.5}L${x + 14} ${y + h * 0.75}V${y + h * 0.64}z`, "#fff", 'opacity=".32"') + path(`M${x + r} ${y + h - 11}H${x + w - r}`, "none", 'stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"');
+    const toy = (icon, name, x, y, s, turn) => at(x, y, s, `<g transform="translate(20 16)" opacity=".28">${drawArt(icon, p, 10, "#000001")}</g>` + solid(c, name, drawArt(icon, p, 7, shade(tray, 0.45)), drawArt(icon, p, 5), 9, 1.3, 1.1), turn);
+    return rect(0, 0, 400, 600, shade(p.foot, 0.8)) + times(8, i => times(6, j => circle(33 + j * 67, 40 + i * 74, 4, "#000", 'opacity=".35"'))) + rect(30, 20, 352, 572, "#000", 'rx="16" opacity=".4"') + clipped(c, "card", rect(24, 12, 352, 572, "#fff", 'rx="16"'), kit.bg(c) + rect(24, 446, 352, 140, paper)) +
+      path("M160 34H240a9 9 0 0 1 0 18H215a16 16 0 0 1-30 0H160a9 9 0 0 1 0-18z", shade(p.foot, 0.8), `stroke="${p.k}" stroke-width="2"`) + nameIn(kit, c, { x: 40, y: 62, w: 320, h: 104 }) +
+      bubble(42, 176, 214, 262, toy(c.icon, "main", 146, 304, 0.94, between(c, -4, 4)), 28) + bubble(270, 176, 92, 100, toy(c.extra, "one", 313, 224, 0.33, -12), 20) + bubble(270, 338, 92, 100, toy(c.plain, "two", 313, 386, 0.33, 10), 20) +
+      at(314, 307, 1, path(star(18, 48, 40), flash, `stroke="${p.k}" stroke-width="2"`) + words(c, "Spare parts", { x: -34, y: -20, w: 68, h: 40, max: 17 }, readable(flash, p.k), { weight: 800 }), 8) +
+      rect(52, 402, 194, 29, p.foot, 'rx="4"') + words(c, `${shortName(who)}, with ${plays}`, { x: 58, y: 403, w: 182, h: 27, max: 14 }, p.on, { weight: 700 }) +
+      albumLine(c, { x: 38, y: 450, w: 324, h: 32, max: 25, maxLines: 1 }, second) + words(c, c.b.date, { x: 38, y: 481, w: 324, h: 28, max: 21, maxLines: 1 }, ink, { weight: 800 }) + words(c, c.b.venue, { x: 38, y: 508, w: 324, h: 24, max: 17, maxLines: 1 }, ink, { weight: 600 }) +
+      words(c, `Press tummy for “${song}”`, { x: 38, y: 531, w: 324, h: 20, max: 14, maxLines: 1 }, second, { weight: 700 }) + words(c, `${c.b.support} sold separately. ${c.b.smallPrint}`, { x: 38, y: 550, w: 324, h: 28, max: 12.5 }, ink);
+  },
+
   /* ---------- One genre each ---------- */
 
   // Doom: a woodcut, all lines and dread.
@@ -276,10 +327,11 @@ const SPECIALS = { doom: "woodcut", punk: "zine", jazz: "cutpaper", boyband: "ma
 const NEW_FONTS = { wanted: ["Anton"], woodcut: ["Pirata One"], magazine: ["Lilita One"] };
 // Where a sticker can go without hiding the name, a face or the details: x, y. side = which half the design leaves free.
 const NEW_SPOTS = {
-  hero: side => [side ? 322 : 78, 536], scene: side => [side ? 249 : 151, 577], pattern: () => [324, 538], giant: () => [200, 540], portrait: () => [330, 62], low: () => [322, 66],
-  tee: () => [350, 300], wanted: () => [334, 128], zine: () => [334, 200], cutpaper: () => [322, 34], misprint: () => [322, 416],
+  stamp: side => [side ? 322 : 78, 536], spine: side => [side ? 249 : 151, 577], mob: () => [324, 538], label: () => [200, 540], closeup: () => [330, 62], billing: () => [322, 66],
+  tourshirt: () => [338, 300], wanted: () => [334, 128], zine: () => [334, 200], cutpaper: () => [322, 34], misprint: () => [322, 416],
+  hero: () => [334, 410], scene: () => [334, 410], pattern: () => [334, 408], giant: () => [334, 412], portrait: () => [330, 40], low: () => [334, 262], tee: () => [338, 300],
   ticket: () => [310, 262], sleeve: () => [310, 262], paperback: () => [324, 212], missing: () => [310, 262], pass: () => [318, 364], cassette: () => [310, 262]
 };
-ALL_LAYOUTS.push("chips", "bingo", "newsletter", "bus", "seeds", "wanted", ...Object.values(SPECIALS));
+ALL_LAYOUTS.push("stamp", "spine", "mob", "label", "closeup", "billing", "tourshirt", "chips", "bingo", "newsletter", "bus", "seeds", "wanted", "cereal", "letters", "figure", ...Object.values(SPECIALS));
 const COMMON_LAYOUTS = ALL_LAYOUTS.filter(l => !Object.values(SPECIALS).includes(l));
 const layoutsFor = genre => [...COMMON_LAYOUTS, ...(SPECIALS[genre] ? [SPECIALS[genre]] : [])];
