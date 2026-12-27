@@ -15,6 +15,7 @@ Phones hold on to files for 10 minutes. When you change more than a joke, raise 
 
 ## Files
 
+- `style.css` and `patterns/`: how the page looks. `DESIGN.md` explains the choices
 - `data.js`: band names, albums and gig details
 - `stories.js`: the jokes behind each genre's gigs, band stories, records and merch
 - `bandpage.js`: puts together the Meet the band page

@@ -133,9 +133,10 @@ function bandPhoto(b, plan, members) {
 }
 
 /* ---------- The page ---------- */
+const storyPhoto = band => bandPhoto(band, posterPlan(band), withStory(band).story.members);
 function storyPage(band) {
   const story = withStory(band).story, plan = posterPlan(band), para = text => `<p>${esc(text)}</p>`;
-  return bandPhoto(band, plan, story.members) + para(story.start) +
+  return para(story.start) +
     `<ul class="members" aria-label="Band members">${story.members.map(([name, plays, now]) => `<li><strong>${esc(name)}</strong> <span>${esc(plays)}</span>${now ? ` <small>${esc(now)}</small>` : ""}</li>`).join("")}</ul>` +
     para(story.middle) + story.more.map(para).join("") +
     `<dl>${story.facts.map(([heading, text]) => `<div><dt>${esc(heading)}</dt><dd>${esc(text)}</dd></div>`).join("")}</dl>` +

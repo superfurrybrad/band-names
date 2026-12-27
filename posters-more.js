@@ -30,7 +30,7 @@ Object.assign(OBJECTS, {
       path("M44 40C58 160 40 300 60 560L78 560C64 330 74 190 60 40z", "#fff", 'opacity=".22"') + path("M350 40C338 200 356 330 338 560L352 560C366 330 352 200 362 40z", "#000", 'opacity=".16"') + "</g>" +
       kit.title(c, { x: 56, y: 58, w: 288, h: 132 }) + at(320, 398, 1, circle(0, 0, 33, p.k) + circle(0, 0, 29, p.l) + words(c, `${18 + c.b.seed % 9}g of air`, { x: -23, y: -22, w: 46, h: 44, max: 16 }, p.k, { weight: 700 }), 12) +
       albumLine(c, { x: 58, y: 432, w: 284, h: 34, max: 25, maxLines: 1 }, p.album) + words(c, "flavour", { x: 58, y: 463, w: 284, h: 16, max: 14, maxLines: 1 }, p.on) +
-      words(c, `Best before ${c.b.date}`, { x: 58, y: 481, w: 284, h: 20, max: 15, maxLines: 1 }, p.on, { weight: 700 }) + words(c, c.b.venue, { x: 58, y: 500, w: 284, h: 18, max: 14, maxLines: 1 }, p.on) +
+      words(c, `Best before ${midDate(c.b)}`, { x: 58, y: 481, w: 284, h: 20, max: 15, maxLines: 1 }, p.on, { weight: 700 }) + words(c, c.b.venue, { x: 58, y: 500, w: 284, h: 18, max: 14, maxLines: 1 }, p.on) +
       words(c, `May contain ${c.b.support}`, { x: 58, y: 517, w: 284, h: 16, max: 12.5, maxLines: 1 }, p.on) + words(c, c.b.smallPrint, { x: 58, y: 532, w: 284, h: 16, max: 12, maxLines: 1 }, p.on);
   },
 
@@ -42,7 +42,7 @@ Object.assign(OBJECTS, {
       stretched("MISSING", "Anton", 44, 38, 312, 78, ink) + `<defs><clipPath id="${c.id}pic"><rect x="76" y="128" width="248" height="164"/></clipPath></defs>` + rect(72, 124, 256, 172, ink) + rect(76, 128, 248, 164, p.bg2) +
       `<g clip-path="url(#${c.id}pic)">${at(200, 210, 0.74, drawArt(c.icon, p, 16, p.l) + drawArt(c.icon, p, 5), between(c, -6, 6))}</g>` +
       kit.title(on, { ...col, y: 302, h: 92 }) + albumLine(c, { ...col, y: 396, h: 44, max: 24 }, second) +
-      words(c, `Last seen ${c.b.date}`, { ...col, y: 442, h: 28, max: 20, maxLines: 1 }, ink, { weight: 700 }) + words(c, c.b.venue, { ...col, y: 470, h: 24, max: 17, maxLines: 1 }, ink) +
+      words(c, `Last seen ${midDate(c.b)}`, { ...col, y: 442, h: 28, max: 20, maxLines: 1 }, ink, { weight: 700 }) + words(c, c.b.venue, { ...col, y: 470, h: 24, max: 17, maxLines: 1 }, ink) +
       words(c, `${pick(PET_HABITS, c.r)} ${c.b.support}`, { ...col, y: 498, h: 22, max: 15, maxLines: 1 }, ink) + words(c, c.b.smallPrint, { ...col, y: 520, h: 20, max: 13, maxLines: 1 }, ink) +
       words(c, "Reward: they'll stop", { ...col, y: 543, h: 24, max: 17, maxLines: 1 }, second, { weight: 700 }) +
       [[30, 24, -40], [370, 24, 40]].map(([x, y, t]) => at(x, y, 1, rect(-36, -12, 72, 24, "#d9c58d", 'opacity=".85"'), t)).join("") + "</g>";
@@ -75,6 +75,9 @@ Object.assign(OBJECTS, {
   }
 });
 
+// A date in the middle of a line, so "First dry evening" loses its capital. Days and months keep theirs.
+// Bands from before art 7 keep the capital, so their posters don't change.
+const midDate = b => !(b.art >= 7) ? b.date : b.date.replace(/^First/, "the first").replace(/^(Whenever|Next|Last|Every|The|Tonight|When|Whichever|Half|Two)\b/, w => w.toLowerCase());
 const OLDER_LAYOUTS = ALL_LAYOUTS.slice(); // what bands before art 6 could be given
 ALL_LAYOUTS.push("pass", "crisps", "missing", "paperback", "misprint");
 

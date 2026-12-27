@@ -6,7 +6,7 @@
 const { chromium } = require("playwright");
 const fs = require("fs"), http = require("http"), path = require("path");
 const root = path.join(__dirname, ".."), saved = JSON.parse(fs.readFileSync(path.join(__dirname, "saved-bands.json"), "utf8"));
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 let updated = false; // acts out an update to the site: new styling and new version numbers
 const server = http.createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
@@ -80,6 +80,48 @@ const check = (name, problems) => {
     }
     return bad;
   }));
+
+  check("dates read properly in the middle of a line", await page.evaluate(() => {
+    const line = art => posterSVG({ ...makeBand("", { genre: "punk" }), art, layout: "missing", date: "First dry evening in June" });
+    return [!/Last seen the first dry/.test(line(7)) && "new poster has a stray capital", !/Last seen First dry/.test(line(6)) && "saved poster changed"];
+  }));
+
+  const count = () => page.evaluate(() => [favourites.length, past.length, JSON.parse(localStorage.getItem(STORE) || "[]").length].join());
+  await page.tap("#open-favs");
+  const offers = [await page.isVisible("#open-festival") && await page.isDisabled("#open-festival") ? "" : "festival isn't offered with no favourites"];
+  await page.tap("#favs .close");
+  for (let i = 0; i < 3; i++) { await page.tap("#next"); await page.tap("#heart"); }
+  await page.tap("#note button");
+  await page.waitForSelector("#festival-poster svg");
+  await page.tap("#festival .close");
+  check("three favourites unlock the festival", offers);
+
+  await page.tap("#open-favs");
+  const order = await page.evaluate(() => favourites.map(f => f.id).join()), undone = [];
+  await page.locator(".remove").nth(1).tap();
+  await page.locator(".remove").nth(1).tap();
+  if (await count() !== "1,100,1") undone.push("remove");
+  await page.tap("#note button");
+  if (await page.evaluate(() => favourites.map(f => f.id).join()) !== order || await count() !== "3,100,3") undone.push("undo remove");
+  await page.tap("#favs .close");
+  await page.tap("#open-past");
+  await page.locator("#clear-past").tap();
+  if (await count() !== "3,1,3") undone.push("clear");
+  await page.tap("#past .close"); // Undo still works from the main page
+  await page.tap("#next");
+  await page.tap("#note button");
+  if (await count() !== "3,100,3") undone.push("undo clear");
+  check("Undo brings back removed bands", undone);
+
+  await page.tap("#open-story");
+  check("Close stays on screen on a long page", await page.evaluate(() => {
+    const story = document.getElementById("story");
+    story.scrollTop = story.scrollHeight;
+    const { top, bottom } = story.querySelector(".close").getBoundingClientRect();
+    return [story.scrollTop < 500 && "page didn't scroll", (top < 0 || bottom > innerHeight) && "Close is off screen"];
+  }));
+  await page.tap("#story .close");
+  await page.evaluate(() => { favourites = []; save(STORE, favourites); updateHeart(); });
 
   await page.tap("#open-own");
   await page.fill("#own-name", "  Gary's   Regret ");
