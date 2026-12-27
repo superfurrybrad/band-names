@@ -5,8 +5,8 @@
    Browsers hold on to files for 10 minutes, so after an update they can mix a new page with
    old styling. "no-cache" makes them ask the site whether each file has changed. */
 const CACHE = "stupid-band-names";
-const FONTS = ["abril-fatface", "anton", "bungee", "caveat-brush", "im-fell-english", "lilita-one", "mr-dafoe", "pacifico", "permanent-marker", "pirata-one", "racing-sans-one", "righteous", "russo-one", "saira-stencil-one", "shrikhand", "sofia-sans-semi-condensed", "spicy-rice"];
-const FILES = ["./", "style.css", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png",
+const FONTS = ["abril-fatface", "anton", "bungee", "caprasimo", "caveat-brush", "im-fell-english", "lilita-one", "mr-dafoe", "pacifico", "permanent-marker", "pirata-one", "racing-sans-one", "righteous", "russo-one", "shrikhand", "sofia-sans-semi-condensed", "spicy-rice"];
+const FILES = ["./", "style.css", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "patterns/carpet.svg", "patterns/wallpaper.svg",
   ...["data", "stories", "art", "art-combos", "poster-tools", "posters-classic", "posters", "posters-more", "festival", "bandpage", "music", "app"].map(f => `${f}.js`),
   ...FONTS.map(f => `fonts/${f}.woff2`)];
 

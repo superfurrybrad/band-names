@@ -58,7 +58,7 @@ function makeBand(previousGenre, own = {}) {
   const plans = lately.filter(b => b.art >= 2).map(posterPlan);
   const mix = (list, key) => fresh(Math.random() < 0.6 ? SCENES[genre][list] : GIG[list], seen(key));
   const band = {
-    genre, name, support, art: 6, songs: makeSongs(genre),
+    genre, name, support, art: 7, songs: makeSongs(genre),
     layout: fresh(ALL_LAYOUTS, plans.map(p => p.layout)),
     album: fill(pick(albums), GENRES[genre], used),
     venue: mix("venues", "venue"), date: fresh(GIG.dates, seen("date")), smallPrint: mix("smallPrint", "smallPrint")
@@ -120,12 +120,11 @@ let current, onPoster; // the band chosen, and the band whose poster is up
 function show(band) {
   stopTune();
   current = band;
-  const [bg, ink, accent, onAccent, font] = themeFor(band);
+  const [bg, ink, accent, , font] = themeFor(band);
   const root = document.documentElement.style;
   root.setProperty("--bg", bg);
-  root.setProperty("--ink", ink);
+  root.setProperty("--text", ink);
   root.setProperty("--accent", accent);
-  root.setProperty("--on-accent", onAccent);
   root.setProperty("--font", font);
   const label = GENRES[band.genre].label;
   const poster = $("poster");
@@ -139,8 +138,7 @@ function show(band) {
     poster.classList.add("slap");
   });
   poster.setAttribute("aria-label", `Gig poster for ${band.name}. Tap for another band.`);
-  $("genre").textContent = label;
-  $("play").setAttribute("aria-label", `Hear the band. ${label}`);
+  $("genre").textContent = `Play ${band.genre === "euro" ? label : label.toLowerCase()}`;
   $("announce").textContent = `${band.name}. ${label}. Debut album: ${band.album}. ${band.date}, ${band.venue}. Support: ${band.support}. ${band.smallPrint}`;
   updateHeart();
 }
@@ -148,6 +146,30 @@ function show(band) {
 function updateHeart() {
   $("heart").setAttribute("aria-pressed", favourites.some(f => f.id === current.id));
   $("fav-count").textContent = favourites.length;
+}
+
+/* ---------- Notes ----------
+   A message with one button, such as Undo. It moves into whichever page is open and goes away
+   by itself, but not while somebody is on its button. */
+let noteTimer, noteDone;
+const placeNote = () => ([...document.querySelectorAll("dialog[open]")].pop() || document.querySelector("main")).append($("note"));
+function hideNote() {
+  clearTimeout(noteTimer);
+  $("note").hidden = true;
+  noteDone?.();
+  noteDone = null;
+}
+function showNote(text, action, act, seconds, done) {
+  hideNote();
+  placeNote();
+  const [message, button] = $("note").children;
+  $("note").hidden = false;
+  message.textContent = text;
+  button.textContent = action;
+  button.onclick = () => { hideNote(); act(); };
+  noteDone = done;
+  const wait = () => { noteTimer = setTimeout(() => (button.matches(":focus-visible, :hover") ? wait() : hideNote()), seconds * 1000); };
+  wait();
 }
 
 /* ---------- The wall ----------
@@ -191,23 +213,24 @@ function drawThumb(slot) {
   const band = [...favourites, ...past].find(b => b.id === slot.dataset.id);
   if (band) withFonts([band], () => { slot.querySelector("div").innerHTML = posterSVG(band); });
 }
-const bandButton = b => `<button type="button" class="show" data-id="${esc(b.id)}"><div></div><strong>${esc(b.name)}</strong><span class="sr-only">, ${esc(GENRES[b.genre].label)}</span></button>`;
+const bandButton = b => `<button type="button" class="show" data-id="${esc(b.id)}"><div></div><span class="sr-only">${esc(b.name)}, ${esc(GENRES[b.genre].label)}</span></button>`;
 function renderBands(list, html) {
   list.innerHTML = html;
   list.querySelectorAll(".show").forEach(slot => drawWhenSeen.observe(slot));
 }
 const renderPast = () => renderBands($("past-list"), past.map(b => `<li>${bandButton(b)}</li>`).join(""));
 
-const FESTIVAL_NEEDS = 3;
+const FESTIVAL_NEEDS = 3, HEART_ICON = $("heart").innerHTML;
 function renderFavourites() {
   const short = FESTIVAL_NEEDS - favourites.length;
   $("fav-warning").hidden = canSave;
   $("fav-empty").hidden = favourites.length > 0;
-  $("open-festival").hidden = short > 0;
-  $("festival-hint").hidden = short <= 0 || !favourites.length;
-  $("festival-hint").textContent = `Add ${short} more to make a festival poster.`;
+  $("open-festival").disabled = short > 0;
+  $("festival-hint").hidden = $("festival-stubs").hidden = short <= 0;
+  $("festival-hint").textContent = `Save ${FESTIVAL_NEEDS} bands to unlock. You've saved ${favourites.length || "none"}${favourites.length ? " so far" : " yet"}.`;
+  $("festival-stubs").innerHTML = Array.from({ length: FESTIVAL_NEEDS }, (_, i) => `<li${i < favourites.length ? ' class="got"' : ""}>${HEART_ICON}</li>`).join("");
   renderBands($("fav-list"), favourites.map(f => `<li>${bandButton(f)}
-    <button type="button" class="remove" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join(""));
+    <button type="button" class="remove mat" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">${HEART_ICON}</button></li>`).join(""));
 }
 
 function openFavourites() {
@@ -231,13 +254,14 @@ $("heart").addEventListener("click", () => {
   save(STORE, favourites);
   updateHeart();
   if (!canSave && !had) openFavourites(); // shows the "can't save" warning
+  else if (!had && favourites.length === FESTIVAL_NEEDS) showNote("Festival unlocked.", "Make a festival poster", openFestival, 12);
 });
 
 /* ---------- Name your own ---------- */
 // Tidies up a typed name: no hidden characters or half an emoji, single spaces, 40 letters.
 const cleanName = text => [...text.replace(/[\p{Cc}\p{Cs}\p{Co}\p{Cn}\u200b\u2028-\u202e\u2060-\u2069\ufeff]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 40).join("").trim();
 $("own-genres").innerHTML = [["", "Surprise me"], ...Object.entries(GENRES).map(([key, g]) => [key, g.label])]
-  .map(([key, label], i) => `<label><input type="radio" name="genre" value="${key}"${i ? "" : " checked"}><span>${esc(label)}</span></label>`).join("");
+  .map(([key, label], i) => `<label><input type="radio" name="genre" value="${key}"${i ? "" : " checked"}><span class="ticket">${esc(label)}</span></label>`).join("");
 $("open-own").addEventListener("click", () => {
   $("own-error").textContent = "";
   $("own").showModal();
@@ -274,6 +298,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) stopT
 /* ---------- Meet the band ---------- */
 $("open-story").addEventListener("click", () => {
   $("story-title").textContent = current.name;
+  $("story-photo").innerHTML = storyPhoto(current);
   $("story-page").innerHTML = storyPage(current);
   $("story").showModal();
   $("story").scrollTop = 0;
@@ -335,28 +360,44 @@ function newFestival() {
   $("festival-poster").setAttribute("aria-label", `${festival.name}, ${festival.place}. ${festival.bands.map(b => b.name).join(", ")}`);
   withFontNames(festivalFonts(festival), () => { if (festival === next) $("festival-poster").innerHTML = festivalSVG(next); });
 }
-$("open-festival").addEventListener("click", () => {
+function openFestival() {
+  if (favourites.length < FESTIVAL_NEEDS) return openFavourites();
   newFestival();
   $("festival").showModal();
   $("festival").scrollTop = 0;
-});
+}
+$("open-festival").addEventListener("click", openFestival);
 $("festival-again").addEventListener("click", newFestival);
 $("festival-share").addEventListener("click", () => sharePoster(festival.name, () => sheetPicture(festivalSVG(festival))));
 
 $("open-favs").addEventListener("click", openFavourites);
 document.querySelectorAll(".close").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
+document.querySelectorAll("dialog").forEach(page => page.addEventListener("close", placeNote));
+
+let removed = []; // favourites that Undo would put back, with where they were
+function undoRemove(gone) {
+  gone.reverse().forEach(([band, index]) => { if (!favourites.some(f => f.id === band.id)) favourites.splice(index, 0, band); });
+  save(STORE, favourites);
+  updateHeart();
+  if (!$("favs").open) return;
+  renderFavourites();
+  $("fav-list").querySelector(`.remove[data-id="${CSS.escape(gone[0][0].id)}"]`)?.focus();
+}
 
 $("fav-list").addEventListener("click", e => {
   const button = e.target.closest("button");
   if (!button) return;
   const index = favourites.findIndex(f => f.id === button.dataset.id);
   if (button.classList.contains("remove")) {
-    favourites.splice(index, 1);
+    if (index < 0) return;
+    const gone = [...removed, [favourites.splice(index, 1)[0], index]];
     save(STORE, favourites);
     renderFavourites();
     updateHeart();
     const left = document.querySelectorAll(".remove");
     (left[Math.min(index, left.length - 1)] || $("favs").querySelector(".close")).focus();
+    showNote(gone.length > 1 ? `${gone.length} bands removed.` : `${gone[0][0].name} removed.`, "Undo", () => undoRemove(gone), 6, () => { removed = []; });
+    removed = gone;
   } else {
     $("favs").close();
     show(favourites[index]);
@@ -369,11 +410,17 @@ $("open-past").addEventListener("click", () => {
   $("past").scrollTop = 0;
 });
 $("clear-past").addEventListener("click", () => {
+  const cleared = past;
   past = [current]; // the band on screen stays
   save(PAST_STORE, past);
   renderPast();
   $("past").scrollTop = 0;
   $("past").querySelector(".close").focus();
+  if (cleared.length > 1) showNote("Past bands cleared.", "Undo", () => {
+    past = [...past, ...cleared.filter(b => !past.some(p => p.id === b.id))].slice(0, PAST_LIMIT);
+    save(PAST_STORE, past);
+    if ($("past").open) renderPast();
+  }, 6);
 });
 $("past-list").addEventListener("click", e => {
   const button = e.target.closest("button");

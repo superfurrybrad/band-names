@@ -148,7 +148,7 @@ async function sheetPicture(drawing, width = 1200) {
   // iPhones can miss the fonts on the first go, so draw once, wait, then draw properly.
   paint.drawImage(image, 0, 0, width, height);
   await new Promise(done => setTimeout(done, 300));
-  paint.fillStyle = "#1f5c4a"; // the wall, behind any torn corners
+  paint.fillStyle = "#d99f33"; // the wall, behind any torn corners
   paint.fillRect(0, 0, width, height);
   paint.drawImage(image, 0, 0, width, height);
   return new Promise((done, fail) => canvas.toBlob(b => (b ? done(b) : fail(new Error("picture"))), "image/png"));
