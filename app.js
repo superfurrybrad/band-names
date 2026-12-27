@@ -58,8 +58,8 @@ function makeBand(previousGenre, own = {}) {
   const plans = lately.filter(b => b.art >= 2).map(posterPlan);
   const mix = (list, key) => fresh(Math.random() < 0.6 ? SCENES[genre][list] : GIG[list], seen(key));
   const band = {
-    genre, name, support, art: 7, songs: makeSongs(genre),
-    layout: fresh(ALL_LAYOUTS, plans.map(p => p.layout)),
+    genre, name, support, art: 8, songs: makeSongs(genre),
+    layout: fresh(layoutsFor(genre), plans.map(p => p.layout)),
     album: fill(pick(albums), GENRES[genre], used),
     venue: mix("venues", "venue"), date: fresh(GIG.dates, seen("date")), smallPrint: mix("smallPrint", "smallPrint")
   };
@@ -92,7 +92,7 @@ let canSave = true;
 function isBand(b) {
   return b && typeof b.id === "string" && Number.isFinite(b.seed) && Object.hasOwn(GENRES, b.genre) &&
     ["name", "album", "venue", "date", "support", "smallPrint"].every(k => typeof b[k] === "string") &&
-    (b.layout === undefined || ALL_LAYOUTS.includes(b.layout)) && (b.story === undefined || isStory(b.story)) &&
+    (b.layout === undefined || layoutsFor(b.genre).includes(b.layout)) && (b.story === undefined || isStory(b.story)) &&
     (b.songs === undefined || (Array.isArray(b.songs) && b.songs.every(s => typeof s === "string")));
 }
 function load(key) {
@@ -246,7 +246,30 @@ function nextBand(own) {
   show(band);
 }
 $("next").addEventListener("click", () => nextBand());
-$("poster").addEventListener("click", () => nextBand());
+/* The poster tips in 3D as a finger drags across it (or a mouse passes over), with the light moving
+   on its surface. A tap still brings the next band, a drag doesn't. */
+const TILT = { from: null, dragged: false };
+function tiltPoster(x, y) { // -1 to 1 each way from the middle, or nothing to hang flat again
+  const poster = $("poster"), flat = x === undefined;
+  poster.classList.toggle("tilted", !flat);
+  for (const [name, value] of Object.entries(flat ? {} : { "--turn": `${(x * 24).toFixed(1)}deg`, "--tip": `${(-y * 16).toFixed(1)}deg`, "--shine-x": `${50 - x * 55}%`, "--shine-y": `${45 - y * 50}%`, "--drop-x": `${(-x * 22).toFixed(1)}px`, "--drop-y": `${(12 - y * 12).toFixed(1)}px` })) poster.style.setProperty(name, value);
+}
+const steady = matchMedia("(prefers-reduced-motion: reduce)");
+$("poster").addEventListener("pointerdown", e => { TILT.from = [e.clientX, e.clientY]; TILT.dragged = false; });
+addEventListener("pointermove", e => {
+  if (steady.matches || !(TILT.from || (e.pointerType === "mouse" && e.target.closest?.("#poster")))) return;
+  const box = $("hung").getBoundingClientRect(), held = TILT.from, clamp = v => Math.max(-1, Math.min(1, v));
+  if (held && Math.hypot(e.clientX - held[0], e.clientY - held[1]) > 12) TILT.dragged = true;
+  if (held && !TILT.dragged) return;
+  if (held) tiltPoster(clamp((e.clientX - held[0]) / box.width * 1.7), clamp((e.clientY - held[1]) / box.height * 1.7));
+  else tiltPoster(clamp((e.clientX - box.left) / box.width * 2 - 1) * 0.45, clamp((e.clientY - box.top) / box.height * 2 - 1) * 0.45);
+});
+for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => { if (TILT.from) { TILT.from = null; tiltPoster(); } });
+$("poster").addEventListener("pointerleave", () => { if (!TILT.from) tiltPoster(); });
+$("poster").addEventListener("click", e => {
+  if (TILT.dragged && e.detail) return void (TILT.dragged = false); // that was a drag
+  nextBand();
+});
 
 $("heart").addEventListener("click", () => {
   const had = favourites.some(f => f.id === current.id);

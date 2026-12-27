@@ -23,6 +23,8 @@ Phones hold on to files for 10 minutes. When you change more than a joke, raise 
 - `art-combos.js`: hats, glasses, faces and vehicles that turn illustrations into combined pictures
 - `posters.js`: colours, fonts and layouts for each genre
 - `posters-more.js`: more layouts, plus folds, coffee rings, stickers and torn corners
+- `posters-new.js`: the newest layouts, including the 3D ones and those only one genre gets
+- `posters-real.js` and `photos/`: posters made from photographs and polished steel. `photos/CREDITS.md` says where the pictures came from
 - `festival.js`: the festival poster made from your favourites
 - `music.js`: a few seconds of made-up music for each genre
 - `posters-classic.js`: the original posters, kept so older favourites don't change

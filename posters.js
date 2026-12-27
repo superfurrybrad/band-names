@@ -238,6 +238,7 @@ const KITS = {
       const loud = c.p.bg === "#ececec" ? c.p.bg2 : c.p.bg;
       const { size, lines, step } = fit(c.b.name, { ...box, max: 110, lead: 1.16, upper: true, width: l => [...l].length * 0.84 });
       const faces = ["Anton, " + FONTS.condensed, FONTS.typewriter, "Georgia, serif", FONTS.wide, "'Permanent Marker', cursive"];
+      if (c.b.art >= 8) faces.splice(1, 3, "'Special Elite', " + FONTS.typewriter, "'Abril Fatface', serif", "'Russo One', " + FONTS.wide);
       return lines.map((line, row) => [...line].map((ch, i, all) => {
         if (ch === " ") return "";
         const cell = size * 0.84, w = cell * between(c, 0.92, 1.04), h = size * between(c, 0.96, 1.1);
@@ -506,8 +507,9 @@ const naturalHeight = (text, font, w) => {
 };
 // Loops of script fonts and blackletter capitals don't survive stretching.
 const blockFont = c => ({ "Mr Dafoe": "Racing Sans One", Pacifico: "Lilita One" })[c.font] || c.font;
-const words = (c, text, box, fill, more = {}) => block(text, { font: KITS[c.b.genre].body, max: 18, maxLines: 2, lead: 1.15, ...box, fill, ...more });
-const albumLine = (c, box, fill, more = {}) => block(c.b.album, { font: `'${c.font}', ${KITS[c.b.genre].body}`, max: 30, maxLines: 2, lead: 1.1, ...box, fill, ...more });
+const bodyFor = b => (b.art >= 8 ? `'${PRINT_FONTS[b.genre]}', ` : "") + KITS[b.genre].body;
+const words = (c, text, box, fill, more = {}) => block(text, { font: bodyFor(c.b), max: 18, maxLines: 2, lead: 1.15, ...box, fill, ...more });
+const albumLine = (c, box, fill, more = {}) => block(c.b.album, { font: `'${c.font}', ${bodyFor(c.b)}`, max: 30, maxLines: 2, lead: 1.1, ...box, fill, ...more });
 function standardFoot(c, kit) {
   const anchor = c.b.genre === "jazz" ? c.align : "middle";
   return kit.foot(c) + albumLine(c, { x: 26, y: 442, w: 348, h: 50, anchor }, c.p.album) + details(c.b, { font: kit.body, fill: c.p.on, y: 496, anchor });
@@ -657,7 +659,7 @@ const ALL_LAYOUTS = [...Object.keys(LAYOUTS), ...Object.keys(OBJECTS)];
 // Everything about a poster that's decided by the band's seed.
 function posterPlan(b) {
   const r = seeded(b.seed), kit = KITS[b.genre];
-  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), drawn = pick(b.art === 2 ? Object.keys(LAYOUTS) : b.art >= 6 ? ALL_LAYOUTS : OLDER_LAYOUTS, r), layout = b.layout || drawn, style = r();
+  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), drawn = pick(b.art === 2 ? Object.keys(LAYOUTS) : b.art >= 8 ? layoutsFor(b.genre) : b.art >= 6 ? ART_6_LAYOUTS : OLDER_LAYOUTS, r), layout = b.layout || drawn, style = r();
   const found = [...new Set([...artFor(b.name), ...artFor(b.album)])];
   const icon = found[0] || pick(kit.icons, r);
   const extra = found[1] || pick(kit.icons.filter(i => i !== icon), r);
@@ -669,10 +671,12 @@ function posterPlan(b) {
 function posterFonts(b) {
   const { font, layout } = posterPlan(b);
   const fonts = [font];
+  if (b.art >= 8) fonts.push(PRINT_FONTS[b.genre], ...(NEW_FONTS[layout] || []), ...realNeeds(b, posterPlan(b)));
   if (layout === "setlist" || layout === "cassette") fonts.push("Permanent Marker");
   if (layout === "bill" || layout === "sideways") fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
-  if (layout === "misprint") fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
+  if (layout === "misprint" || (b.art >= 8 && ["label", "newsletter", "cereal", "letters"].includes(layout))) fonts.push(...{ "Mr Dafoe": ["Racing Sans One"], Pacifico: ["Lilita One"] }[font] || []);
   if (b.genre === "punk") fonts.push("Anton", "Permanent Marker"); // cut-out letters use both
+  if (b.genre === "punk" && b.art >= 8) fonts.push("Abril Fatface", "Russo One");
   const wear = wearFor(b, layout);
   if (layout === "missing" || wear.sticker) fonts.push("Anton");
   if (wear.scribble) fonts.push("Permanent Marker");
@@ -681,7 +685,8 @@ function posterFonts(b) {
 
 const drawPoster = (b, id) => addWear(b, posterPlan(b).layout, id, drawSheet(b, id));
 function drawSheet(b, id) {
-  const c = { ...posterPlan(b), id }, kit = KITS[b.genre], { p } = c;
+  const c = { ...posterPlan(b), id }, kit = { ...KITS[b.genre], body: bodyFor(b) }, { p } = c;
+  if (b.art >= 8 && NEW_DESIGNS[c.layout]) return NEW_DESIGNS[c.layout](c, kit);
   if (OBJECTS[c.layout]) return OBJECTS[c.layout](c, kit);
   const anchor = b.genre === "jazz" ? c.align : "middle";
   return kit.bg(c) + LAYOUTS[c.layout](c, kit) + kit.foot(c) +

@@ -32,12 +32,33 @@ const POSTER_FONTS = {
   "Pirata One": "pirata-one", "IM Fell English": "im-fell-english", "Caveat Brush": "caveat-brush",
   "Mr Dafoe": "mr-dafoe", "Racing Sans One": "racing-sans-one", "Permanent Marker": "permanent-marker",
   Anton: "anton", Shrikhand: "shrikhand", "Spicy Rice": "spicy-rice", "Abril Fatface": "abril-fatface",
-  Righteous: "righteous", "Lilita One": "lilita-one", Pacifico: "pacifico", "Russo One": "russo-one", Bungee: "bungee"
+  Righteous: "righteous", "Lilita One": "lilita-one", Pacifico: "pacifico", "Russo One": "russo-one", Bungee: "bungee",
+  Texturina: "texturina", Vollkorn: "vollkorn", Oxanium: "oxanium", "Special Elite": "special-elite", Gluten: "gluten", Jost: "jost", Fredoka: "fredoka", "Exo 2": "exo-2"
 };
+// The small print on newer posters (art 8 on). Each comes in every weight, apart from the typewriter.
+const PRINT_FONTS = { doom: "Texturina", folk: "Vollkorn", synth: "Oxanium", punk: "Special Elite", psych: "Gluten", jazz: "Jost", boyband: "Fredoka", euro: "Exo 2" };
+const weightsOf = name => (Object.values(PRINT_FONTS).includes(name) && name !== "Special Elite" ? "100 900" : "normal");
 const readyFonts = new Set();
 const fontLoads = {};
+// Photographs (names start "photo:") are kept as text inside the poster, so its picture can be saved too.
+const PHOTOS = {};
+function loadPhoto(name) {
+  const file = `photos/${name.slice(6)}.webp`;
+  return fontLoads[name] ??= fetch(file).then(r => r.status === 200 ? r.blob() : Promise.reject()).then(blob => new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result);
+    reader.onerror = fail;
+    reader.readAsDataURL(blob);
+  })).catch(() => location.protocol === "file:" ? file : "") // opened as a file, so it can be shown but not read
+    .then(data => {
+      if (!data) return void delete fontLoads[name]; // no signal: the poster uses a drawing, and tries again next time
+      PHOTOS[name.slice(6)] = data;
+      readyFonts.add(name);
+    });
+}
 function loadFont(name) {
-  return fontLoads[name] ??= new FontFace(name, `url(fonts/${POSTER_FONTS[name]}.woff2)`).load()
+  if (name.startsWith("photo:")) return loadPhoto(name);
+  return fontLoads[name] ??= new FontFace(name, `url(fonts/${POSTER_FONTS[name]}.woff2)`, { weight: weightsOf(name) }).load()
     .then(face => { document.fonts.add(face); })
     .catch(() => {}) // missing font: the phone's own font is used instead
     .then(() => { readyFonts.add(name); });
@@ -117,7 +138,7 @@ function packFont(name) {
     return r.blob();
   }).then(blob => new Promise((done, fail) => {
     const reader = new FileReader();
-    reader.onload = () => done(`@font-face{font-family:"${name}";src:url(${reader.result.replace(/^data:[^;,]*/, "data:font/woff2")}) format("woff2")}`);
+    reader.onload = () => done(`@font-face{font-family:"${name}";src:url(${reader.result.replace(/^data:[^;,]*/, "data:font/woff2")}) format("woff2");font-weight:${weightsOf(name)}}`);
     reader.onerror = fail;
     reader.readAsDataURL(blob);
   })).catch(e => { delete packedFonts[name]; throw e; });
