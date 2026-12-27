@@ -50,7 +50,7 @@ const check = (name, problems) => {
 
   check("every genre and layout draws", await page.evaluate(() => {
     const bad = [];
-    for (const genre in GENRES) for (const layout of ALL_LAYOUTS) for (const name of [undefined, "<b>&\"'", "constructor", "🦆"]) {
+    for (const genre in GENRES) for (const layout of layoutsFor(genre)) for (const name of [undefined, "<b>&\"'", "constructor", "🦆"]) {
       const band = { ...makeBand("", { genre, name }), layout }, svg = posterSVG(band);
       const parsed = new DOMParser().parseFromString(svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'), "image/svg+xml");
       const missing = [...svg.matchAll(/url\(#([^)]+)\)/g)].some(m => !parsed.getElementById(m[1]));

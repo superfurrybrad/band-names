@@ -67,8 +67,9 @@ Object.assign(OBJECTS, {
     const spot = [p.a, p.c, p.b].find(x => x !== dark && !grey(x) && contrast(x, paper) > 1.25 && contrast(x, dark) > 2.4) || "#ff8a5c";
     const dx = between(c, 7, 13) * (c.style < 0.5 ? 1 : -1), dy = between(c, 4, 9), font = blockFont(c), upper = font !== "Pirata One", name = { x: 24, y: 24, w: 352, h: 168, font: `'${font}'`, upper, lead: 0.98 };
     const dots = times(15, row => times(20, i => circle(i * 21 + (row % 2 ? 10 : 0), 196 + row * 17, 1 + row * 0.62, spot)));
+    const slip = c.b.art >= 8 ? 0.38 : 1; // the name slips less than the picture, so it can be read
     const mark = (x, y) => `<g stroke="${dark}" fill="none">${path(`M${x - 9} ${y}h18M${x} ${y - 9}v18`)}<circle cx="${x}" cy="${y}" r="5"/></g>`;
-    return rect(0, 0, 400, 600, paper) + dots + block(c.b.name, { ...name, fill: spot, attrs: `transform="translate(${n1(dx)} ${n1(dy)})"` }) + block(c.b.name, { ...name, fill: dark }) +
+    return rect(0, 0, 400, 600, paper) + dots + block(c.b.name, { ...name, fill: spot, attrs: `transform="translate(${n1(dx * slip)} ${n1(dy * slip)})"` }) + block(c.b.name, { ...name, fill: dark }) +
       at(200 + dx, 314 + dy, 1, drawArt(c.icon, p, 14, spot)) + at(200, 314, 1, drawArt(c.icon, { a: spot, b: spot, c: spot, l: paper, k: dark }, 6)) +
       rect(0, 436, 400, 164, paper) + rect(24, 440, 352, 3, dark) + albumLine(c, { x: 24, y: 448, w: 352, h: 48, anchor: "start" }, dark) + details(c.b, { font: kit.body, fill: dark, y: 496, anchor: "start" }) +
       mark(386, 14) + mark(14, 14) + mark(386, 586) + [spot, dark].map((x, i) => rect(320 + i * 18, 8, 16, 12, x)).join("");
@@ -80,6 +81,7 @@ Object.assign(OBJECTS, {
 const midDate = b => !(b.art >= 7) ? b.date : b.date.replace(/^First/, "the first").replace(/^(Whenever|Next|Last|Every|The|Tonight|When|Whichever|Half|Two)\b/, w => w.toLowerCase());
 const OLDER_LAYOUTS = ALL_LAYOUTS.slice(); // what bands before art 6 could be given
 ALL_LAYOUTS.push("pass", "crisps", "missing", "paperback", "misprint");
+const ART_6_LAYOUTS = ALL_LAYOUTS.slice(); // and what art 6 and 7 could
 
 /* ---------- Wear and tear ---------- */
 const STICKERS = ["Cancelled", "Sold out (nearly)", "New date, same band", "Moved to the car park", "Extra date added by mistake", "Now with drummer", "Free entry, £5 to leave", "Last few hundred tickets", "Back by Keith's demand", "Postponed (dentist)", "Both nights sold out of crisps", "Matinee"];
@@ -89,11 +91,11 @@ const STICKER_SPOTS = { hero: [292, 402], scene: [292, 402], pattern: [200, 380]
 
 function wearFor(b, layout) {
   if (!(b.art >= 6)) return {};
-  const r = seeded(b.seed ^ 0x7ea12b3), wear = { r }, spot = STICKER_SPOTS[layout];
+  const r = seeded(b.seed ^ 0x7ea12b3), wear = { r }, side = b.art >= 8 && posterPlan(b).style < 0.5, spot = b.art >= 8 ? NEW_SPOTS[layout]?.(side) : STICKER_SPOTS[layout];
   const kinds = ["folds", "ring", "tear", "tape", ...(spot ? ["sticker", "sticker", "scribble"] : [])], roll = r();
   for (let n = roll < 0.12 ? 2 : roll < 0.55 ? 1 : 0; n > 0; n--) wear[pick(kinds, r)] = true;
   if (wear.sticker) delete wear.scribble;
-  return { ...wear, spot, text: wear.sticker ? pick(STICKERS, r) : wear.scribble ? pick(SCRIBBLES, r) : "" };
+  return { ...wear, spot, neat: b.art >= 8, text: wear.sticker ? pick(STICKERS, r) : wear.scribble ? pick(SCRIBBLES, r) : "" };
 }
 
 function addWear(b, layout, id, drawing) {
@@ -114,12 +116,12 @@ function addWear(b, layout, id, drawing) {
   }
   if (w.sticker) {
     const [x, y] = w.spot, colour = pick(["#ff5fa2", "#e8ff3a", "#ff7a2f", "#5dffb0"], r), long = w.text.length > 14, wide = long ? 168 : 184, high = long ? 60 : 46;
-    over += at(x + (400 - 2 * x) * 0.18, y, 1, rect(-wide / 2 + 3, -high / 2 + 4, wide, high, "#000", 'opacity=".35"') + rect(-wide / 2, -high / 2, wide, high, colour) +
+    over += at(w.neat ? x : x + (400 - 2 * x) * 0.18, y, w.neat ? 0.7 : 1, rect(-wide / 2 + 3, -high / 2 + 4, wide, high, "#000", 'opacity=".35"') + rect(-wide / 2, -high / 2, wide, high, colour) +
       block(w.text, { x: -wide / 2 + 9, y: -high / 2 + 4, w: wide - 18, h: high - 8, max: 31, maxLines: 2, font: "'Anton', sans-serif", fill: "#17181d" }), span(5, 11) * (r() < 0.8 ? -1 : 1));
   }
   if (w.scribble) {
     const [x, y] = w.spot, ink = { x: -90, y: -26, w: 180, h: 52, max: 25, maxLines: 2, font: "'Permanent Marker', cursive" };
-    over += at(x + (400 - 2 * x) * 0.2, y, 1, block(w.text, { ...ink, fill: "#17181d", attrs: outlined("#fff", 5) }), span(-10, -4));
+    over += at(w.neat ? x : x + (400 - 2 * x) * 0.2, y, w.neat ? 0.76 : 1, block(w.text, { ...ink, fill: "#17181d", attrs: outlined("#fff", 5) }), span(-10, -4));
   }
   if (!w.tear) return drawing + over;
   // A corner has gone, leaving a rough white edge.

@@ -58,8 +58,8 @@ function makeBand(previousGenre, own = {}) {
   const plans = lately.filter(b => b.art >= 2).map(posterPlan);
   const mix = (list, key) => fresh(Math.random() < 0.6 ? SCENES[genre][list] : GIG[list], seen(key));
   const band = {
-    genre, name, support, art: 7, songs: makeSongs(genre),
-    layout: fresh(ALL_LAYOUTS, plans.map(p => p.layout)),
+    genre, name, support, art: 8, songs: makeSongs(genre),
+    layout: fresh(layoutsFor(genre), plans.map(p => p.layout)),
     album: fill(pick(albums), GENRES[genre], used),
     venue: mix("venues", "venue"), date: fresh(GIG.dates, seen("date")), smallPrint: mix("smallPrint", "smallPrint")
   };
@@ -92,7 +92,7 @@ let canSave = true;
 function isBand(b) {
   return b && typeof b.id === "string" && Number.isFinite(b.seed) && Object.hasOwn(GENRES, b.genre) &&
     ["name", "album", "venue", "date", "support", "smallPrint"].every(k => typeof b[k] === "string") &&
-    (b.layout === undefined || ALL_LAYOUTS.includes(b.layout)) && (b.story === undefined || isStory(b.story)) &&
+    (b.layout === undefined || layoutsFor(b.genre).includes(b.layout)) && (b.story === undefined || isStory(b.story)) &&
     (b.songs === undefined || (Array.isArray(b.songs) && b.songs.every(s => typeof s === "string")));
 }
 function load(key) {
