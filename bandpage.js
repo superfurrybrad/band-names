@@ -88,7 +88,8 @@ const smallPicture = (art, extra = "") => `<svg viewBox="0 0 100 100" aria-hidde
 
 // A record sleeve: a different design and picture for each title, in the band's colours.
 function sleeveArt(b, plan, title, i) {
-  const r = seeded(b.seed + 7919 * (i + 1)), { p } = plan;
+  const view = sleeveView(b, i), r = seeded(b.seed + 7919 * (i + 1)), { p } = plan;
+  if (view && PHOTOS[`scenes/${view}`]) return smallPicture(rect(0, 0, 100, 100, "#efe5cd") + `<svg x="3" y="3" width="94" height="94" viewBox="0 0 94 94">${shot(view, 0, 0, 94, 94, 0.5)}</svg>`);
   const icon = i === 0 ? plan.plain : artFor(title)[0] || pick(KITS[b.genre].icons, r);
   const grounds = [p.a, p.b, p.c, p.l].filter(c => c !== p.foot), bg = grounds[(b.seed + i) % grounds.length];
   const second = pick([p.a, p.b, p.c, p.l, p.k].filter(c => c !== bg), r);

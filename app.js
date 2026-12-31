@@ -58,15 +58,16 @@ function makeBand(previousGenre, own = {}) {
   const plans = lately.filter(b => b.art >= 2).map(posterPlan);
   const mix = (list, key) => fresh(Math.random() < 0.6 ? SCENES[genre][list] : GIG[list], seen(key));
   const band = {
-    genre, name, support, art: 8, songs: makeSongs(genre),
-    layout: fresh(layoutsFor(genre), plans.map(p => p.layout)),
+    genre, name, support, art: 9, songs: makeSongs(genre),
+    layout: fresh([...layoutsFor(genre), ...SCENE_LAYOUTS, ...SCENE_LAYOUTS, ...SCENE_LAYOUTS], plans.map(p => p.layout)), // extra goes, so the pictures turn up often
     album: fill(pick(albums), GENRES[genre], used),
     venue: mix("venues", "venue"), date: fresh(GIG.dates, seen("date")), smallPrint: mix("smallPrint", "smallPrint")
   };
   // The seed decides the picture and colours, so try a few to avoid a picture from the last few posters.
-  for (let i = 0; i < 8; i++) {
+  const views = lately.filter(b => b.art >= 9).map(b => viewOf(b));
+  for (let i = 0; i < 12; i++) {
     band.seed = Math.floor(Math.random() * 2 ** 31);
-    if (!plans.some(p => p.plain === posterPlan(band).plain)) break;
+    if (!plans.some(p => p.plain === posterPlan(band).plain) && !views.includes(viewOf(band))) break;
   }
   band.id = `${Date.now()}-${band.seed}`;
   band.story = makeStory(band, past.slice(0, 40).map(b => JSON.stringify(b.story)));
@@ -323,6 +324,10 @@ $("open-story").addEventListener("click", () => {
   $("story-title").textContent = current.name;
   $("story-photo").innerHTML = storyPhoto(current);
   $("story-page").innerHTML = storyPage(current);
+  const band = current, pictures = band.art >= 9 ? sleevePictures(band) : [];
+  if (pictures.some(p => !readyFonts.has(p))) Promise.all(pictures.map(loadFont)).then(() => { // records with pictures on
+    if (current === band) document.querySelectorAll("#story-page .records > li > svg").forEach((svg, i) => { svg.outerHTML = sleeveArt(band, posterPlan(band), withStory(band).story.records[i][1], i); });
+  });
   $("story").showModal();
   $("story").scrollTop = 0;
 });

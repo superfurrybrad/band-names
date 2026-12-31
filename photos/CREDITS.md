@@ -1,6 +1,6 @@
 # Where the pictures came from
 
-All of these are free for anyone to use, change and publish.
+The pictures in `scenes/` were supplied by the site's owner, and any lettering on them was cropped off. They aren't offered for reuse. Everything else is free for anyone to use, change and publish.
 
 | File | Picture | Terms |
 | --- | --- | --- |

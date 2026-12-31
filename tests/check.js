@@ -60,8 +60,8 @@ const check = (name, problems) => {
     return bad;
   });
   check("every genre and layout draws", await drawAll());
-  await page.evaluate(() => Promise.all([...PHOTO_SUBJECTS, "brick", "grain", ...Object.keys(ART).map(i => `metal/${i}`)].map(p => loadFont(`photo:${p}`))));
-  check("every photograph arrives", await page.evaluate(() => [...PHOTO_SUBJECTS, "brick", "grain", ...Object.keys(ART).map(i => `metal/${i}`)].filter(p => !PHOTOS[p])));
+  await page.evaluate(() => Promise.all([...PHOTO_SUBJECTS, "brick", "grain", ...Object.keys(ART).map(i => `metal/${i}`), ...Object.keys(VIEWS).map(v => `scenes/${v}`)].map(p => loadFont(`photo:${p}`))));
+  check("every photograph arrives", await page.evaluate(() => [...PHOTO_SUBJECTS, "brick", "grain", ...Object.keys(ART).map(i => `metal/${i}`), ...Object.keys(VIEWS).map(v => `scenes/${v}`)].filter(p => !PHOTOS[p])));
   check("every genre and layout draws with photographs", await drawAll());
   check("photographs are in saved pictures", await page.evaluate(async () => {
     const band = { ...makeBand("", { genre: "jazz" }), layout: "gallery", seed: 5 }, shot = async () => {
@@ -75,11 +75,38 @@ const check = (name, problems) => {
     return [whole === without && "the photograph made no difference"];
   }));
 
+  check("posters ask for every font they use", await page.evaluate(() => {
+    const bad = new Set();
+    for (const genre in GENRES) for (const layout of SCENE_LAYOUTS) for (let i = 0; i < 12; i++) {
+      const band = { ...makeBand("", { genre }), layout }, asked = posterFonts(band);
+      for (const [, font] of posterSVG(band).matchAll(/font-family="'([^']+)'/g)) if (POSTER_FONTS[font] && !asked.includes(font)) bad.add(`${genre} ${layout} ${font}`);
+    }
+    return [...bad];
+  }));
+
+  check("record covers get their pictures", await page.evaluate(async () => {
+    const bad = [], covers = () => document.querySelectorAll("#story-page .records > li > svg").length;
+    for (const genre in GENRES) {
+      show({ ...makeBand("", { genre }), layout: "gallery" });
+      for (const p of sleevePictures(current).slice(1)) { // one has already arrived
+        delete PHOTOS[p.slice(6)];
+        delete fontLoads[p];
+        readyFonts.delete(p);
+      }
+      document.getElementById("open-story").click();
+      const before = covers(), wanted = sleevePictures(current).length;
+      for (let i = 0; i < 60 && document.querySelectorAll("#story-page .records image").length < wanted; i++) await new Promise(done => setTimeout(done, 50));
+      if (document.querySelectorAll("#story-page .records image").length !== wanted || covers() !== before) bad.push(genre);
+      document.querySelector("#story .close").click();
+    }
+    return bad;
+  }));
+
   check("200 bands have no unfinished jokes", await page.evaluate(() => {
     const bad = [];
     for (let i = 0; i < 200; i++) {
       nextBand();
-      const text = JSON.stringify(current) + storyPage(current);
+      const text = JSON.stringify(current) + storyPage(current).replace(/data:[^"]+/g, ""); // not the pictures
       if (/undefined|null|NaN|\{=?\w+\}/.test(text) || !isBand(current)) bad.push(current.name);
     }
     return bad;
