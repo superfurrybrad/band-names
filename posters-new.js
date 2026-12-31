@@ -334,4 +334,4 @@ const NEW_SPOTS = {
 };
 ALL_LAYOUTS.push("stamp", "spine", "mob", "label", "closeup", "billing", "tourshirt", "chips", "bingo", "newsletter", "bus", "seeds", "wanted", "cereal", "letters", "figure", ...Object.values(SPECIALS));
 const COMMON_LAYOUTS = ALL_LAYOUTS.filter(l => !Object.values(SPECIALS).includes(l));
-const layoutsFor = genre => [...COMMON_LAYOUTS, ...(SPECIALS[genre] ? [SPECIALS[genre]] : [])];
+const layoutsFor = (genre, art = 9) => [...COMMON_LAYOUTS, ...(art >= 9 ? SCENE_LAYOUTS : []), ...(SPECIALS[genre] ? [SPECIALS[genre]] : [])];

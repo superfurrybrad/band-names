@@ -91,7 +91,7 @@ const STICKER_SPOTS = { hero: [292, 402], scene: [292, 402], pattern: [200, 380]
 
 function wearFor(b, layout) {
   if (!(b.art >= 6)) return {};
-  const r = seeded(b.seed ^ 0x7ea12b3), wear = { r }, side = b.art >= 8 && posterPlan(b).style < 0.5, spot = b.art >= 8 ? NEW_SPOTS[layout]?.(side) : STICKER_SPOTS[layout];
+  const r = seeded(b.seed ^ 0x7ea12b3), wear = { r }, side = b.art >= 8 && posterPlan(b).style < 0.5, spot = b.art >= 8 ? NEW_SPOTS[layout]?.(side, b) : STICKER_SPOTS[layout];
   const kinds = ["folds", "ring", "tear", "tape", ...(spot ? ["sticker", "sticker", "scribble"] : [])], roll = r();
   for (let n = roll < 0.12 ? 2 : roll < 0.55 ? 1 : 0; n > 0; n--) wear[pick(kinds, r)] = true;
   if (wear.sticker) delete wear.scribble;

@@ -659,7 +659,7 @@ const ALL_LAYOUTS = [...Object.keys(LAYOUTS), ...Object.keys(OBJECTS)];
 // Everything about a poster that's decided by the band's seed.
 function posterPlan(b) {
   const r = seeded(b.seed), kit = KITS[b.genre];
-  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), drawn = pick(b.art === 2 ? Object.keys(LAYOUTS) : b.art >= 8 ? layoutsFor(b.genre) : b.art >= 6 ? ART_6_LAYOUTS : OLDER_LAYOUTS, r), layout = b.layout || drawn, style = r();
+  const p = pick(kit.palettes, r), font = pick(kit.fonts, r), drawn = pick(b.art === 2 ? Object.keys(LAYOUTS) : b.art >= 8 ? layoutsFor(b.genre, b.art) : b.art >= 6 ? ART_6_LAYOUTS : OLDER_LAYOUTS, r), layout = b.layout || drawn, style = r();
   const found = [...new Set([...artFor(b.name), ...artFor(b.album)])];
   const icon = found[0] || pick(kit.icons, r);
   const extra = found[1] || pick(kit.icons.filter(i => i !== icon), r);

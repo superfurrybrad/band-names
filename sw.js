@@ -8,9 +8,9 @@ const CACHE = "stupid-band-names";
 const FONTS = ["abril-fatface", "anton", "bungee", "caprasimo", "caveat-brush", "im-fell-english", "lilita-one", "mr-dafoe", "pacifico", "permanent-marker", "pirata-one", "racing-sans-one", "righteous", "russo-one", "shrikhand", "sofia-sans-semi-condensed", "spicy-rice",
   "texturina", "vollkorn", "oxanium", "special-elite", "gluten", "jost", "fredoka", "exo-2"];
 const FILES = ["./", "style.css", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "patterns/carpet.svg", "patterns/wallpaper.svg",
-  ...["data", "stories", "art", "art-combos", "poster-tools", "posters-classic", "posters", "posters-more", "posters-new", "posters-real", "festival", "bandpage", "music", "app"].map(f => `${f}.js`),
+  ...["data", "stories", "art", "art-combos", "poster-tools", "posters-classic", "posters", "posters-more", "posters-new", "posters-real", "posters-scenes", "festival", "bandpage", "music", "app"].map(f => `${f}.js`),
   ...FONTS.map(f => `fonts/${f}.woff2`),
-  // The steel pictures in photos/metal are kept once seen. Without them a poster uses the drawing.
+  // The steel pictures in photos/metal and scenes in photos/scenes are kept once seen. Without them a poster uses a drawing.
   ...["brick", "cat", "coffee", "grain", "raccoon", "rocket", "stars"].map(f => `photos/${f}.webp`)];
 
 self.addEventListener("install", e => {

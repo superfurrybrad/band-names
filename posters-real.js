@@ -8,6 +8,8 @@ const REAL_TYPE = { doom: ["Texturina", "Texturina"], folk: ["Vollkorn", "Vollko
 const PHOTO_SUBJECTS = ["cat", "raccoon", "coffee", "rocket", "stars"];
 const photoOf = b => PHOTO_SUBJECTS[(b.seed ^ (b.seed >>> 7)) % PHOTO_SUBJECTS.length] || "cat";
 const seenAs = { cat: "cat", hamster: "raccoon", fox: "raccoon", teapot: "coffee", mug: "coffee", star: "stars" };
+// Framed prints also show the pictures in photos/scenes, for bands made since art 9.
+const gallerySubject = (b, plan) => (b.art >= 9 && !seenAs[plan.plain] ? `scenes/${viewOf(b)}` : subjectOf(b, plan));
 const subjectOf = (b, plan) => seenAs[plan.plain] || photoOf(b);
 
 // Which pictures each design needs. They load like fonts, so posters wait for them.
@@ -50,7 +52,7 @@ Object.assign(NEW_DESIGNS, {
 
   // A print in a white border, as sold in museum shops.
   gallery(c) {
-    const name = subjectOf(c.b, c), look = pick(["mono", "inks", "mono", "taken"], c.r), paper = pick(["#f4f2ec", "#ffffff", "#ece7dc"], c.r), ink = "#1a1a1c", tall = c.style < 0.5, h = tall ? 372 : 300;
+    const name = gallerySubject(c.b, c), look = pick(name.startsWith("scenes/") ? ["taken", "taken", "taken", "inks"] : ["mono", "inks", "mono", "taken"], c.r), paper = pick(["#f4f2ec", "#ffffff", "#ece7dc"], c.r), ink = "#1a1a1c", tall = c.style < 0.5, h = tall ? 372 : 300;
     const spot = [c.p.b, c.p.a, c.p.foot, c.p.bg].find(x => contrast(x, paper) >= 4.5) || ink;
     return rect(0, 0, 400, 600, paper) + (tall ? "" : bigName(c, { x: 30, y: 24, w: 340, h: 92, anchor: "start" }, ink)) + `<g style="isolation:isolate">${clipped(c, "print", rect(30, tall ? 30 : 128, 340, h, "#fff"), printed(c, name, 30, tall ? 30 : 128, 340, h, look) + (PHOTOS[name] ? "" : at(200, 240, 1.1, drawArt(c.icon, c.p, 5))) + grain(c, 0.45))}</g>` +
       (tall ? bigName(c, { x: 30, y: 414, w: 340, h: 62, max: 60, anchor: "start" }, ink) + print(c, c.b.album, { x: 30, y: 476, w: 340, h: 26, max: 18, anchor: "start" }, spot) : print(c, c.b.album, { x: 30, y: 438, w: 340, h: 34, max: 23, anchor: "start" }, spot)) + (tall ? `<g transform="translate(0 503) scale(1 .9)">` : `<g transform="translate(0 482)">`) + quietDetails(c, 30, 0, 340, ink) + "</g>";
